@@ -326,12 +326,6 @@ function bannerColor(value) {
   return "#" + channels.map((c) => c.toString(16).padStart(2, "0")).join("");
 }
 
-// The 3D lip is derived from the final banner color so every unit keeps a visible ledge.
-function bannerLipColor(bgHex) {
-  return "#" + colorHex(bgHex).slice(1).match(/../g)
-    .map((part) => Math.round(parseInt(part, 16) * 0.7).toString(16).padStart(2, "0")).join("");
-}
-
 // Recall cards already contain paragraph and line-break markup.
 function cardHtml(value) {
   const template = document.createElement("template");
@@ -488,6 +482,7 @@ const STREAK_MILESTONES = [3, 7, 14, 30];
 const MAX_STREAK_FREEZES = 2;
 const MAX_BOOST_TOKENS = 10;
 const BOOST_MINUTES = 15;
+const PREDICTION_MIN_LENGTH = 8;
 const BOOST_PCTS = [150, 200, 300];  // Bronze 1.5x, Silver and token boosts 2x, Gold 3x
 const PENDING_LINKS_KEY = "dl_pending_links";
 
@@ -738,7 +733,7 @@ const ICONS = {
   // The sun keeps eight clear tapered rays (never a toothed ring like the settings gear) and the
   // moon is a proper crescent with a small star.
   sun3d: `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g stroke="#B45309" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.2v2.5M12 19.3v2.5M2.2 12h2.5M19.3 12h2.5M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></g><circle cx="12" cy="12" r="6.6" fill="#FBBF24" stroke="#B45309" stroke-width="1.6"/><path d="M5.9 14a6.6 6.6 0 0 0 12.6 1.7 6.6 6.6 0 0 1-12.6-1.7z" fill="#D97706"/><path d="M7.7 8.5a5.4 5.4 0 0 1 3.6-2.3" stroke="#FDE68A" stroke-width="1.9" fill="none" stroke-linecap="round"/></svg>`,
-  moon3d: `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.3A9.2 9.2 0 0 1 9.7 3.4a8.3 8.3 0 1 0 10.9 10.9z" fill="#6366F1" stroke="#3730A3" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.6 17.6a8.3 8.3 0 0 1-9.8 1.4 9.2 9.2 0 0 0 9.8-1.4z" fill="#4338CA"/><path d="M10.6 6.6a6.9 6.9 0 0 1 3.3-1.5" stroke="#C7D2FE" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M17.6 4.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#FDE68A"/></svg>`,
+  moon3d: `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 14.3A9.2 9.2 0 0 1 9.7 3.4a8.3 8.3 0 1 0 10.9 10.9z" fill="#6366F1" stroke="#3730A3" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.6 17.6a8.3 8.3 0 0 1-9.8 1.4 9.2 9.2 0 0 0 9.8-1.4z" fill="#4338CA"/><path d="M7.7 7.3a6.8 6.8 0 0 0-1.3 3" stroke="#C7D2FE" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M17.6 4.6l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#FDE68A"/></svg>`,
   eye: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>`,
   eyeOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.1 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.3 3.1"/><path d="M6.6 6.9C4 8.6 2.5 12 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.9-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></svg>`,
   mail: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>`,
@@ -1496,7 +1491,12 @@ function toast(msg, kind = "info") {
   if (Array.isArray(msg)) el.innerHTML = messageHtml(msg);
   else el.textContent = msg;
   document.getElementById("toast-container").appendChild(el);
-  setTimeout(() => el.remove(), kind === "error" ? 4600 : 2900);
+  setTimeout(() => fadeToast(el), kind === "error" ? 4600 : 2900);
+}
+
+function fadeToast(element) {
+  element.classList.add("is-exiting");
+  setTimeout(() => element.remove(), 220);
 }
 
 // ==================== Delightful notifications ====================
@@ -1528,13 +1528,13 @@ function notifyIconName(name, fallback = "trophy") {
 }
 
 function notifyIconHtml(name) {
-  return gameObject(name, 44, { full: Boolean(window.DL_GAME_OBJECTS?.boxes?.[name]?.full) });
+  return gameObject(name, 30, { full: Boolean(window.DL_GAME_OBJECTS?.boxes?.[name]?.full) });
 }
 
 function notifyCardHtml(item) {
   return `<span class="notification-icon">${notifyIconHtml(item.icon)}</span>
     <span class="notification-copy">
-      <span class="notification-kicker">${esc(item.kicker || "")}</span>
+      ${item.kicker ? `<span class="notification-kicker">${esc(item.kicker)}</span>` : ""}
       <span class="notification-title">${messageHtml(item.title)}</span>
       ${item.detail ? `<span class="notification-detail">${messageHtml(item.detail)}</span>` : ""}
     </span>
@@ -1547,7 +1547,7 @@ function notify(item) {
   const tier = NOTIFY_TIERS[item.tier] ? item.tier : "info";
   const full = { dwell: NOTIFY_TIERS[tier].dwell, ...item, tier };
   if (full.key) {
-    const shown = notifyShown.find((entry) => entry.item.key === full.key);
+    const shown = notifyShown.find((entry) => !entry.dismissed && entry.item.key === full.key);
     if (shown) return replaceNotify(shown, full);
     const queued = notifyQueue.findIndex((waiting) => waiting.key === full.key);
     if (queued >= 0) { notifyQueue[queued] = full; return; }
@@ -1620,8 +1620,9 @@ function armNotify(entry) {
   if (entry.dismissed) return;
   // A card that asks for a decision (Accept, Dismiss) never walks away on a timer. It stays
   // until the learner acts on it or closes it, so the buttons cannot vanish under a finger.
-  if (entry.item.action) return;
   if (entry.timer) clearTimeout(entry.timer);
+  entry.timer = null;
+  if (entry.item.action) return;
   entry.expiresAt = Date.now() + entry.remaining;
   entry.timer = setTimeout(() => dismissNotify(entry), entry.remaining);
 }
@@ -1818,9 +1819,7 @@ function walletFromProfile(prof) {
 }
 
 // Timed XP boosts (mirrors dopamine.grant_boost / settle_boost and SQL wallet_grant_boost).
-// One segment runs (xp_boost_until, xp_boost_pct); the rest wait in xp_boost_queue, highest
-// multiplier first, one entry per multiplier. When the running segment ends the next starts at
-// that moment, so every earned second is used once. A stronger boost pauses a weaker running one.
+// Legacy queues settle at their original expiry. New grants merge all remaining time.
 // Boosted XP = (base * pct + 50) / 100 in integers (half up), the same formula as the server.
 
 function boostedXp(base, pct) {
@@ -1884,17 +1883,13 @@ function grantBoost(w, pct, seconds, now = Date.now()) {
   if (!BOOST_PCTS.includes(pct) || !Number.isInteger(seconds) || seconds <= 0) throw new Error("Invalid XP booster duration or multiplier");
   settleBoost(w, now);
   const until = Date.parse(w.xp_boost_until || "");
-  let start = now;
-  if (Number.isFinite(until) && until > now) {
-    const current = boostPctOf(w);
-    if (pct === current) start = until;
-    else if (pct < current) {
-      w.xp_boost_queue = cleanBoostQueue([...w.xp_boost_queue, { pct, seconds }]);
-      return w;
-    } else {
-      w.xp_boost_queue = cleanBoostQueue([...w.xp_boost_queue, { pct: current, seconds: Math.ceil((until - now) / 1000) }]);
-    }
+  const start = Number.isFinite(until) && until > now ? until : now;
+  if (start > now) pct = Math.max(pct, boostPctOf(w));
+  for (const segment of w.xp_boost_queue) {
+    pct = Math.max(pct, segment.pct);
+    seconds += segment.seconds;
   }
+  w.xp_boost_queue = [];
   w.xp_boost_until = new Date(start + seconds * 1000).toISOString();
   w.xp_boost_pct = pct;
   w.xp_boost_mult = Math.floor(pct / 100);
@@ -2166,7 +2161,6 @@ function celebrateQuestWins(ids) {
   const pill = document.querySelector?.("#topbar .boost-pill");
   if (pill) {
     pill.classList.add("boost-just-started");
-    if (!prefersReducedMotion()) spawnSparkles(pill, 16);
   }
 }
 
@@ -2351,8 +2345,12 @@ function streakMonthGrid(g, monthKey, today = day()) {
   while (cells.length % 7) cells.push(null);
   const weeks = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  const first = monthKey + "-01";
+  const fullWeeks = weeks.map((_, row) =>
+    Array.from({ length: 7 }, (_, column) => day(row * 7 + column - lead, first))
+      .every((date) => streakDayStatus(date, sets, today) === "done"));
   return {
-    weeks,
+    weeks, fullWeeks,
     practiced: cells.filter((c) => c?.status === "done").length,
     frozenUsed: cells.filter((c) => c?.status === "iced" && c.date <= today).length,
   };
@@ -3684,13 +3682,12 @@ function noteXpRewards(xp) {
     });
   }
   if (xp.unit_token) {
-    if (state.view !== "mission") {
-      notify({
-        tier: "milestone", key: "unit-complete", icon: "flask", kicker: "Unit complete",
-        title: "You earned a 2× XP Boost.", detail: "Your boost token is ready when you are.",
-      });
-    }
-    void maybeAutoBoost({ received: true });
+    notify({
+      tier: "boost", key: "xp-boost", icon: "flask-silver", kicker: "Unit complete",
+      title: "2× elixir added",
+    });
+    const badge = ACHIEVEMENT_BADGES.find((item) => item.metric === "boosts");
+    checkBadge("boosts", ...badgeProgress(badge));
   }
   if (xp.quests_won?.length) celebrateQuestWins(xp.quests_won);
 }
@@ -3941,12 +3938,14 @@ let lastPresentedStreak;
 function showCoursePath(kind = "tab") {
   if (state.inFlight || state.view === "map") return;
   playSound("tap");
-  window.Delight.withViewTransition(() => {
+  const enter = () => {
     homeScrolledOnce = false;
     state.view = "map";
     window.scrollTo({ top: 0, behavior: "instant" });
     render();
-  }, kind);
+  };
+  if (state.view === "shop") enter();
+  else window.Delight.withViewTransition(enter, kind);
 }
 
 // Kubo hops once when the pointer arrives, finishes the hop, then rests briefly.
@@ -4030,8 +4029,8 @@ function renderTopbar() {
         </nav>
       </div>
       <div class="topbar-right">
-        ${boostPillHtml()}
         <div class="topbar-wallet" role="group" aria-label="Learning progress">
+          ${boostPillHtml()}
           ${streakButtonHtml("btn-streak-top", "topbar-streak")}
           <button type="button" id="btn-gems" class="wallet-stat wallet-shop ${headerView === "shop" ? "active" : ""}" ${headerView === "shop" ? 'aria-current="page"' : ""}
             aria-label="${numberFormat.format(Number(g.gems) || 0)} Gems. Shop">${gemsHtml()}</button>
@@ -4144,7 +4143,6 @@ function boostPillHtml(extraClass = "") {
   if (!left) return "";
   const mult = boostMultiplier();
   return `<span class="boost-pill ${extraClass}" role="timer" data-boost-mult="${mult}" title="${formatMult(boostPct())} XP boost" aria-label="${boostSpokenLabel(mult, left)}">
-    <span class="boost-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <span class="boost-pill-icon" aria-hidden="true">${boostBottle(boostPct(), 24)}</span>
     <span class="tabular" data-boost-countdown aria-hidden="true">${formatTime(left)}</span></span>`;
 }
@@ -4488,42 +4486,26 @@ async function walletAction(path, body = {}) {
 
 let autoBoostOwner = null;
 
-async function maybeAutoBoost({ received = false } = {}) {
+async function maybeAutoBoost() {
   const course = state.course;
   const user = userScope();
-  if (autoBoostOwner?.course === course && autoBoostOwner.user === user) {
-    if (received) autoBoostOwner.queuedReceipts++;
-    return;
-  }
   const g = state.data?.gamification;
-  let extending = boostRemaining(g) > 0;
-  if (!g || (extending && !received) || !(Number(g.xp_boost_tokens) > 0)) return;
-  const owner = autoBoostOwner = { course, user, queuedReceipts: 0 };
+  if (autoBoostOwner?.course === course && autoBoostOwner.user === user) return;
+  if (!g || boostRemaining(g) > 0 || !(Number(g.xp_boost_tokens) > 0)) return;
+  const owner = autoBoostOwner = { course, user };
   try {
-    do {
-      const result = await walletAction("/api/booster/activate", { extend: extending });
-      if (result?.claim_id) {
-        const claim = await awaitClaim(result.claim_id);
-        if (claim?.status !== "ok") return;
-      }
-      if (state.course !== course || userScope() !== user) return;
-      playSound("combo");
-      const badge = ACHIEVEMENT_BADGES.find((item) => item.metric === "boosts");
-      checkBadge("boosts", ...badgeProgress(badge));
-      const pill = document.querySelector("#topbar .boost-pill");
-      if (pill) {
-        pill.classList.add("boost-just-started");
-        if (!prefersReducedMotion()) spawnSparkles(pill, 16);
-      }
-      if (state.lesson?.completionPhase === "quest") updateLessonQuest();
-      notify({
-        tier: "boost", key: "xp-boost", icon: "flask-silver", kicker: "XP Boost",
-        title: extending ? `${BOOST_MINUTES} minutes added to your XP Boost.` : `2× XP Boost activated for ${BOOST_MINUTES} minutes.`,
-      });
-      extending = boostRemaining() > 0;
-    } while (owner.queuedReceipts-- > 0 && Number(state.data?.gamification?.xp_boost_tokens) > 0);
+    const result = await walletAction("/api/booster/activate", { extend: false });
+    if (result?.claim_id && (await awaitClaim(result.claim_id))?.status !== "ok") return;
+    if (state.course !== course || userScope() !== user) return;
+
+    playSound("combo");
+    const badge = ACHIEVEMENT_BADGES.find((item) => item.metric === "boosts");
+    checkBadge("boosts", ...badgeProgress(badge));
+    document.querySelector("#topbar .boost-pill")?.classList.add("boost-just-started");
+    if (state.lesson?.completionPhase === "quest") updateLessonQuest();
+    notify({ tier: "boost", key: "xp-boost", icon: "flask-silver", title: "2× elixir active" });
   } catch (_) {
-    // Keep any unspent token available for the next study action if saving fails.
+    // A saved token can be retried on the next study action.
   } finally {
     if (autoBoostOwner === owner) autoBoostOwner = null;
   }
@@ -4725,10 +4707,8 @@ function showShopPage(section = "") {
   state.shopSection = section;
   if (state.view === "shop") return focusShopSection();
   playSound("tap");
-  window.Delight.withViewTransition(() => {
-    state.view = "shop";
-    render();
-  }, "tab");
+  state.view = "shop";
+  render();
 }
 
 function focusShopSection() {
@@ -4835,10 +4815,9 @@ function openStreakModal(trigger) {
     const days = Number(g.streak_days) || 0;
     const iced = Boolean(g.streak_on_ice);
     const freezes = Number(g.streak_freezes) || 0;
-    const { weeks, practiced, frozenUsed } = streakMonthGrid(g, monthKey, today);
+    const { weeks, fullWeeks } = streakMonthGrid(g, monthKey, today);
     const range = streakMonthRange(g, today);
     const milestone = streakMilestone(g, today);
-    const mark = { done: ICONS.flame, iced: ICONS.snow };
     const milestoneCell = streakMilestoneInMonth(milestone, monthKey, today);
     const anchor = weeks.flat().find((c) => c?.date === today) || weeks.flat().find((c) => c);
     body.innerHTML = `
@@ -4850,46 +4829,33 @@ function openStreakModal(trigger) {
         </div>
         <span class="streak-hero-icon" aria-hidden="true">${gameObject(iced ? "ice" : "flame", 92, { full: iced })}</span>
       </div>
-      <div class="streak-pager">
-        <p class="streak-pager-label" aria-live="polite">${monthLabel(monthKey)}</p>
-        <div class="streak-pager-nav">
+      <div class="streak-cal${milestoneCell ? " has-milestone" : ""}">
+        <div class="streak-pager">
           <button type="button" id="streak-prev" class="streak-pager-btn" aria-label="Previous month"${monthKey <= range.min ? " disabled" : ""}>${ICONS.chevronLeft}</button>
+          <p class="streak-pager-label" aria-live="polite">${monthLabel(monthKey)}</p>
           <button type="button" id="streak-next" class="streak-pager-btn" aria-label="Next month"${monthKey >= range.max ? " disabled" : ""}>${ICONS.chevronRight}</button>
         </div>
-      </div>
-      <div class="streak-tiles">
-        <div class="streak-tile">
-          <span class="streak-tile-icon flame" aria-hidden="true">${gameObject("flame", 24)}</span>
-          <div><strong class="tabular">${practiced}</strong><span>Practice days</span></div>
+        <div class="streak-month" role="grid" aria-label="${monthLabel(monthKey)} practice calendar">
+          <div class="streak-week streak-week-head" role="row">
+            ${WEEKDAYS.map((full, i) => `<div role="columnheader" aria-label="${full}"><span aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"][i]}</span></div>`).join("")}
+          </div>
+          ${weeks.map((week, row) => `<div class="streak-week${fullWeeks[row] ? " is-full" : ""}" role="row">
+            ${week.map((cell) => cell ? `<div class="streak-day ${cell.status} ${cell.isToday ? "is-today" : ""}" role="gridcell" data-date="${cell.date}" data-col="${cell.weekday + 1}" tabindex="${cell.date === (anchor?.date ?? "") ? 0 : -1}"${cell.isToday ? ' aria-current="date"' : ""} aria-label="${streakDayAriaLabel(cell, milestoneCell && milestoneCell === cell.date ? milestone : null)}">
+              <span class="streak-day-dot" aria-hidden="true"><span class="streak-day-num">${cell.day}</span></span>
+              ${milestoneCell === cell.date ? `<span class="streak-day-milestone">${milestone.label}</span>` : ""}
+            </div>` : `<div class="streak-day is-blank" role="gridcell" aria-hidden="true"></div>`).join("")}
+          </div>`).join("")}
         </div>
-        <div class="streak-tile">
-          <span class="streak-tile-icon ice" aria-hidden="true">${gameObject("ice", 24)}</span>
-          <div><strong class="tabular">${frozenUsed}</strong><span>Freezes spent</span></div>
-        </div>
-      </div>
-      <div class="streak-cal${milestoneCell ? " has-milestone" : ""}">
-      <div class="streak-month" role="grid" aria-label="${monthLabel(monthKey)} practice calendar">
-        <div class="streak-week streak-week-head" role="row">
-          ${WEEKDAYS.map((full, i) => `<div role="columnheader" aria-label="${full}"><span aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"][i]}</span></div>`).join("")}
-        </div>
-        ${weeks.map((week) => `<div class="streak-week" role="row">
-          ${week.map((cell, i) => cell ? `<div class="streak-day ${cell.status} ${cell.isToday ? "is-today" : ""}${streakJoinClass(week, i)}" role="gridcell" data-date="${cell.date}" data-col="${cell.weekday + 1}" tabindex="${cell.date === (anchor?.date ?? "") ? 0 : -1}"${cell.isToday ? ' aria-current="date"' : ""} aria-label="${streakDayAriaLabel(cell, milestoneCell && milestoneCell === cell.date ? milestone : null)}">
-            <span class="streak-day-dot" aria-hidden="true"><span class="streak-day-num">${cell.day}</span>${mark[cell.status] ? `<span class="streak-day-mark">${mark[cell.status]}</span>` : ""}</span>
-            ${milestoneCell === cell.date ? `<span class="streak-day-milestone">${milestone.label}</span>` : ""}
-          </div>` : `<div class="streak-day is-blank" role="gridcell" aria-hidden="true"></div>`).join("")}
-        </div>`).join("")}
-      </div>
       </div>
       <div class="ice-stock">
         <span class="ice-badge medallion" aria-hidden="true">${gameObject("ice", 44, { full: true })}</span>
         <div class="ice-stock-copy"><strong class="tabular">${freezes} / ${MAX_STREAK_FREEZES} Streak Freezes</strong>
           <span>Automatically protects your streak if you miss a day.</span></div>
-      </div>
-      <div class="streak-actions">
+        <div class="streak-actions">
         ${freezes >= MAX_STREAK_FREEZES
           ? '<p class="shop-copy">Your freeze stock is full.</p>'
-          : `<button type="button" id="streak-buy-freeze" class="btn-tactile secondary pill" aria-label="Get a Streak Freeze (${SHOP_ITEMS.streak_freeze.cost} gems)">${ICONS.snow} Get a Streak Freeze (${gemAmountHtml(SHOP_ITEMS.streak_freeze.cost)})</button>`}
-        ${gemsHtml()}
+          : `<button type="button" id="streak-buy-freeze" class="btn-tactile secondary pill" aria-label="Get a Streak Freeze for ${SHOP_ITEMS.streak_freeze.cost} gems">${ICONS.snow} Get a Freeze ${gemAmountHtml(SHOP_ITEMS.streak_freeze.cost)}</button>`}
+        </div>
       </div>`;
     const prev = body.querySelector("#streak-prev");
     const next = body.querySelector("#streak-next");
@@ -4915,7 +4881,10 @@ function openStreakModal(trigger) {
     });
     const restore = refocus && body.querySelector(`[data-date="${refocus}"]`);
     if (restore) restore.focus();
-    else if (refocus === "streak-prev" || refocus === "streak-next") body.querySelector(`#${refocus}`)?.focus();
+    else if (refocus === "streak-prev" || refocus === "streak-next") {
+      const enabled = body.querySelector(`#${refocus}:enabled`) || body.querySelector(".streak-pager-btn:enabled");
+      enabled?.focus();
+    }
   };
   paint();
   return dialog;
@@ -5637,7 +5606,7 @@ function settingsKuboHtml() {
   const name = state.sbProfile?.display_name || (state.sbProfile?.username ? `@${state.sbProfile.username}` : "You");
   const handle = state.sbProfile?.display_name && state.sbProfile?.username ? `@${state.sbProfile.username}` : "";
   const streak = Number(g.streak_days) || 0;
-  const badges = ACHIEVEMENT_BADGES.filter((badge) => badgeRank(badge) >= 0).length;
+  const badges = ACHIEVEMENT_BADGES.reduce((total, badge) => total + badgeRank(badge) + 1, 0);
   const stat = (icon, value, label) => `<li><span class="settings-kubo-icon" aria-hidden="true">${icon}</span><span><strong class="tabular">${value}</strong> ${label}</span></li>`;
   return `<section class="settings-kubo" aria-label="Your profile">
     <div class="settings-kubo-art">${mascotHtml("happy", 96)}</div>
@@ -5648,7 +5617,7 @@ function settingsKuboHtml() {
         ${stat(ICONS.bolt, numberFormat.format(Number(g.xp) || 0), "XP")}
         ${stat(ICONS.gem, numberFormat.format(Number(g.gems) || 0), gemIconHtml())}
         ${stat(ICONS.flame, numberFormat.format(streak), "day streak")}
-        ${stat(ICONS.star, `${badges} of ${ACHIEVEMENT_BADGES.length}`, "badges")}
+        ${stat(ICONS.star, `${badges} of ${ACHIEVEMENT_BADGES.length * 3}`, "badges")}
       </ul>
     </div>
     <button type="button" id="settings-kubo-shop" class="btn-tactile secondary">Customize Kubo</button>
@@ -6429,8 +6398,7 @@ function openAchievementsModal(trigger) {
     <div class="ach-summary">
       <span class="trophy-kubo" aria-hidden="true">${mascotHtml("proud", 70, null, false, "", "crown")}</span>
       <div class="ach-summary-copy">
-        <strong>${unlocked} of ${max} badges earned</strong>
-        <span class="tabular">${tiersEarned} of ${max * 3} levels earned</span>
+        <strong>${tiersEarned} of ${max * 3} badges earned</strong>
         ${progressBarHtml(tiersEarned, max * 3, "Badge levels earned")}
       </div>
     </div>
@@ -6874,18 +6842,6 @@ function showOnboardingTour() {
 // Banner Kubo per unit: [mood, colour, silhouette shape]. Colours avoid the unit's own banner colour
 // and both neighbours' banner colours, so no two adjacent banners share a hue and Kubo never melts
 // into his own street. Silhouettes rotate so each chapter reads as a different moment of the mascot.
-const UNIT_BANNER_KUBO = {
-  M0: ["happy", "#8B5CF6", "orb"],      // RL Fundamentals (green banner, blue neighbour)
-  M1: ["thinking", "#F59E0B", "prism"], // Value Functions & Bellman (blue banner, gold neighbour)
-  M6: ["proud", "#0EA5E9", "cube"],     // Classical RL (gold banner, crimson neighbour)
-  M2: ["happy", "#2563EB", "capsule"],  // Policy Gradients & Masking (crimson banner, orange neighbour)
-  M3: ["thinking", "#10B981", "diamond"], // Actor-Critic & GAE (orange banner, indigo neighbour)
-  M4: ["proud", "#EC4899", "star"],     // PPO Deep Dive (indigo banner, teal neighbour)
-  M5: ["happy", "#EAB308", "shield"],   // Rewards & Evaluation (teal banner, pink neighbour)
-  M7: ["thinking", "#DC2626", "hexagon"], // Deep RL Evolution (pink banner, indigo neighbour)
-  M8: ["proud", "#14B8A6", "orb"],      // Scaling Monopoly & Self-Play (indigo banner)
-};
-
 let homeScrolledOnce = false;
 
 function revealCurrentPathLesson() {
@@ -6960,8 +6916,7 @@ function renderMap({ sheen = false } = {}) {
   const pathHtml = state.data.districts.map((d, di) => {
     const lessons = lessonsForDistrict(d);
     const unitDone = lessons.filter(lessonDone).length;
-    const artColor = unitColor(d);
-    const bg = bannerColor(artColor);
+    const bg = unitColor(d);
     const nodes = lessons.map((s, li) => {
       const completed = s.step_ids.filter(isStepDone).length;
       const done = lessonDone(s);
@@ -6988,7 +6943,7 @@ function renderMap({ sheen = false } = {}) {
                 ${isCurrent ? `<span class="node-kubo-side" aria-hidden="true"><span>${mascotHtml("happy", 46, null, false, "", null, null, null, 0.7)}</span></span>` : ""}
                 ${isCurrent ? `<span class="node-halo" aria-hidden="true"></span>` : ""}
                 <span class="node-puck ${cls} kind-${esc(s.kind || "concept")}">${lessonPuckSvg(s.kind, done || isCurrent ? cls : "locked")}</span>
-                ${isCurrent ? `<span class="node-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` : ""}
+                ${isCurrent ? `<span class="node-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>` : ""}
               </span>
             </span>
             <span class="node-label-col">
@@ -7006,19 +6961,13 @@ function renderMap({ sheen = false } = {}) {
         </div>`;
     }).join("");
 
-    const motif = window.Illustrations.unitMotifSvg(d.id);
-    // One Kubo action moment per unit: mood, silhouette shape, colour and placement vary so no
-    // two banners share a composition, and every placement comes from the scene's own anchor.
-    const anchor = motif && window.Illustrations.unitMotifKuboAnchor?.(d.id);
-    const [kbMood, kbColor, kbShape] = UNIT_BANNER_KUBO[d.id] || ["happy", "#4F46E5", "orb"];
-    let motifKubo = motif && anchor ? mascotHtml(kbMood, 76, kbColor, false, "", "none", kbShape, "none") : "";
     return `
       <section class="district-section" id="unit-${di}" aria-labelledby="unit-title-${di}">
-        <div class="unit-banner" style="--unit-bg:${bg}; --unit-lip:${bannerLipColor(bg)}; --unit-art:${artColor};">
+        <div class="unit-banner" style="--unit-bg:${bg};">
           <div class="unit-banner-text">
             <h2 class="unit-title" id="unit-title-${di}"><span class="unit-kicker">Unit ${di + 1}</span> ${esc(d.chapter)}</h2>
           </div>
-          ${motif ? `<span class="unit-banner-art" aria-hidden="true">${motif}<span class="unit-banner-kubo" style="inset-inline-start:${anchor.left}%; inset-block-end:${anchor.bottom}%; --kubo-scale:${anchor.scale}">${motifKubo}</span></span>` : ""}
+          <span class="unit-banner-relief" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="unit-progress-pill" aria-label="${unitDone} of ${lessons.length} lessons done">${unitDone} / ${lessons.length}</span>
         </div>
         <div class="nodes-track">${nodes}</div>
@@ -7081,7 +7030,7 @@ function renderMap({ sheen = false } = {}) {
               <button type="button" class="course-link" id="pill-units" aria-haspopup="dialog">${ICONS.book} ${unitCount} units</button>
               ${totalLabs ? `<button type="button" class="course-link" id="pill-labs" aria-haspopup="dialog">${ICONS.sliders} ${totalLabs} labs</button>` : ""}
               <button type="button" class="course-link" id="pill-cards">${ICONS.cards} ${numberFormat.format(state.data.srs.total_cards)} cards</button>
-              <button type="button" class="course-link" id="quick-achievements" aria-haspopup="dialog">${ICONS.star} ${ACHIEVEMENT_BADGES.filter((badge) => badgeRank(badge) >= 0).length} of ${ACHIEVEMENT_BADGES.length} badges</button>
+              <button type="button" class="course-link" id="quick-achievements" aria-haspopup="dialog">${ICONS.star} ${ACHIEVEMENT_BADGES.reduce((total, badge) => total + badgeRank(badge) + 1, 0)} of ${ACHIEVEMENT_BADGES.length * 3} badges</button>
             </div>
           </section>
         </div>
@@ -9236,7 +9185,6 @@ function betHtml(step) {
           aria-label="Your reason" placeholder="We’ll show it to you at the end of the unit"
           value="${esc(saved?.reason)}">
       </details>
-      ${done ? `<p id="bet-edit-note" class="bet-edit-note">You can change your bet. Your XP stays the same.</p>` : ""}
     </fieldset>`;
 }
 
@@ -10161,7 +10109,7 @@ function completionTilesHtml(lesson, gained, boosted) {
   const time = `${Math.floor(lesson.elapsedSeconds / 60)}:${String(lesson.elapsedSeconds % 60).padStart(2, "0")}`;
   const tile = (cls, label, value, extra = "") => `<div class="completion-tile ${cls}"><b>${label}</b><span>${value}</span>${extra}</div>`;
   return `<div class="completion-tiles" role="status">
-    ${tile("xp", "Total XP", `${ICONS.bolt}<span class="lesson-xp tabular" data-count-to="${gained}">${numberFormat.format(gained)}</span>`, boosted ? '<i class="boost-tag">Boosted</i>' : "")}
+    ${tile(boosted ? "xp is-boosted" : "xp", boosted ? 'Total XP<span class="sr-only"> (boosted)</span>' : "Total XP", `${ICONS.bolt}<span class="lesson-xp tabular" data-count-to="${gained}">${numberFormat.format(gained)}</span>`)}
     ${accuracy === null ? "" : tile("accuracy", "Accuracy", `<span class="tabular"><span data-count-to="${accuracy}">${accuracy}</span>%</span>`)}
     ${tile("time", "Time", `<span class="tabular">${time}</span>`)}
   </div>`;
@@ -10451,7 +10399,7 @@ function renderLessonCompletion(phase, animate = false) {
       <ul class="completion-week" aria-label="This week's activity">${streakWeek(g).map(({ label, status, date, isToday }, index, week) =>
         `<li aria-current="${isToday ? "date" : "false"}" data-status="${status}" class="${streakJoinClass(week, index).trim()}"><span aria-hidden="true">${label}</span>
         <span class="sr-only">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][index]}, ${date}: ${{ done: "practiced", iced: "protected by a streak freeze", today: "today", missed: "missed", upcoming: "upcoming" }[status]}</span>
-        <span aria-hidden="true">${status === "done" ? ICONS.check : status === "iced" ? ICONS.snow : ""}</span></li>`).join("")}</ul>
+        <span aria-hidden="true">${status === "done" ? ICONS.flame : status === "iced" ? ICONS.snow : ""}</span></li>`).join("")}</ul>
       <button type="button" id="completion-continue" class="btn-tactile go pill">Continue</button>`;
     rootStage.querySelector("#completion-continue").onclick = () => {
       if (rootStage.isConnected) renderLessonCompletion("quest", true);
@@ -10496,7 +10444,10 @@ function renderLessonCompletion(phase, animate = false) {
         res = { reward: settled.reward };
       }
       completed.chestReward = res?.reward || { kind: "gems", amount: 0 };
-      if (completed.chestReward.kind === "boost") void maybeAutoBoost({ received: true });
+      if (completed.chestReward.kind === "boost") {
+        const badge = ACHIEVEMENT_BADGES.find((item) => item.metric === "boosts");
+        checkBadge("boosts", ...badgeProgress(badge));
+      }
       chest.classList.remove("ready");
       chest.classList.add("open");
       chest.disabled = true;
@@ -10675,7 +10626,8 @@ function missionBeatHtml(s, followsIntro = false, vizFirst = false, debriefPart 
 
   if (s.kind === "poe") {
     body += `<div class="prose"><p class="stem">Predict before observing: ${mdToHtml(s.prompt, true)}</p></div>
-      <textarea aria-label="Your prediction" id="poe-input" class="poe-field" placeholder="Write a 1–2 sentence prediction..." ${fb && fb.correct ? "disabled" : ""}>${esc(fb?.pred ?? prefGet(lessonAnswerKey(s)))}</textarea>`;
+      <textarea aria-label="Your prediction" id="poe-input" class="poe-field" aria-describedby="poe-minimum" placeholder="Write a 1–2 sentence prediction..." ${fb && fb.correct ? "disabled" : ""}>${esc(fb?.pred ?? prefGet(lessonAnswerKey(s)))}</textarea>
+      <small id="poe-minimum" class="poe-minimum">At least ${PREDICTION_MIN_LENGTH} characters</small>`;
   }
 
   if (s.kind === "code") {
@@ -11449,7 +11401,9 @@ function showProgressSyncNotice(needsRetry) {
   note.id = "progress-sync-notice";
   note.className = "toast sync-notice";
   note.innerHTML = `<span>${progressRecoveryStored ? "Progress saved here. Sync is paused." : "Progress is still in this tab. Keep it open to retry."}</span>
-    <button type="button" class="btn-ghost">Retry sync</button>`;
+    <button type="button" class="btn-ghost">Retry sync</button>
+    <button type="button" class="notification-close" aria-label="Dismiss sync notification">&times;</button>`;
+  note.querySelector(".notification-close").onclick = () => fadeToast(note);
   note.querySelector("button").onclick = (event) => {
     const button = event.currentTarget;
     if (button.disabled) return;
@@ -11457,6 +11411,14 @@ function showProgressSyncNotice(needsRetry) {
     queueCloudProgress();
   };
   host.appendChild(note);
+  if (progressRecoveryStored) setTimeout(() => {
+    const dismissWhenIdle = () => {
+      if (!note.matches(":hover, :focus-within")) fadeToast(note);
+    };
+    note.addEventListener("mouseleave", dismissWhenIdle);
+    note.addEventListener("focusout", () => setTimeout(dismissWhenIdle, 0));
+    dismissWhenIdle();
+  }, 6500);
 }
 
 
@@ -11500,7 +11462,7 @@ function quizFeedback(step, body) {
     const correct = Math.abs(body.answer - step.expected) <= tol;
     return { correct, explanation: correct ? step.explanation : `Check your calculation. The tolerance is ±${tol}.` };
   }
-  if ((body.prediction || "").trim().length < 8) {
+  if ((body.prediction || "").trim().length < PREDICTION_MIN_LENGTH) {
     return { correct: false, explanation: "Write a brief prediction before revealing the outcome." };
   }
   return { correct: true, reveal_md: step.reveal_md };
@@ -11653,10 +11615,9 @@ function applyLocalProgressMutation(path, body) {
         wallet.unit_rewards = [...wallet.unit_rewards, district.id];
         // Friends learn about the finished unit through the friend_activity feed (migration 0016).
         void recordFriendUnit(district);
-        if (wallet.xp_boost_tokens < MAX_BOOST_TOKENS) {
-          wallet.xp_boost_tokens += 1;
-          result.xp.unit_token = true;
-        }
+        grantBoost(wallet, 200, BOOST_MINUTES * 60);
+        wallet.badge_boost_uses += 1;
+        result.xp.unit_token = true;
       }
     }
   }
