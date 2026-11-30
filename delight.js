@@ -156,42 +156,79 @@ window.Delight = (() => {
     Promise.all(pieces.map((animation) => animation?.finished)).catch(() => {}).finally(() => nodes.forEach((node) => node.remove()));
   }
 
-  function flyXp(origin, target, { golden = false } = {}) {
+  // XP travels as small lightning bolts (one bolt is a slice of the XP) and the badge counts up as each lands,
+  // so the number visibly grows bolt by bolt instead of jumping once at the end.
+  const BOLT_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+  const GEM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.5 3.5h11L22 9l-10 11.5L2 9z"/></svg>';
+  // matchScale: bolts launch at the origin icon's own size and colour and land at the target icon's
+  // size, so the first bolt leaves exactly where the icon sits instead of popping in at a fixed size.
+  function flyXp(origin, target, { golden = false, duration = 640, amount = 0, counter = null, format = (n) => String(n), icon = "bolt", matchScale = false } = {}) {
     const layer = document.getElementById("fx-layer");
-    if (prefersReducedMotion() || !layer || !origin || !target?.animate) return;
+    if (!origin || !target?.animate) return;
+    const end = counter ? Number(String(counter.textContent).replace(/[^\d]/g, "")) || 0 : 0;
+    const start = Math.max(0, end - amount);
+    if (prefersReducedMotion() || !layer) { if (counter) counter.textContent = format(end); return; }
+    const count = Math.max(4, Math.min(12, Math.round(amount / 5) || 7));
+    if (counter && amount > 0) counter.textContent = format(start);
     const from = origin.getBoundingClientRect();
     const to = target.getBoundingClientRect();
     const x = from.left + from.width / 2;
     const y = from.top + from.height / 2;
-    const dx = to.left + to.width / 2 - x;
-    const dy = to.top + to.height / 2 - y;
-    const animations = Array.from({ length: 7 }, (_, index) => {
-      const spark = document.createElement("span");
-      spark.className = golden ? "fx-xp-orb golden" : "fx-xp-orb";
-      spark.style.left = `${x}px`;
-      spark.style.top = `${y}px`;
-      layer.append(spark);
-      // Orbs fan out on launch, then converge on the badge: a sideways bow that fades to zero and a
+    const targetIcon = matchScale ? target.querySelector?.("svg") || target : target;
+    const toIcon = targetIcon.getBoundingClientRect();
+    const dx = (matchScale ? toIcon.left + toIcon.width / 2 : to.left + to.width / 2) - x;
+    const dy = (matchScale ? toIcon.top + toIcon.height / 2 : to.top + to.height / 2) - y;
+    const BOLT_PX = 16;
+    const fromScale = matchScale ? Math.max(0.5, Math.min(3, (from.width || BOLT_PX) / BOLT_PX)) : 0.6;
+    const toScale = matchScale ? Math.max(0.5, Math.min(3, (toIcon.width || BOLT_PX) / BOLT_PX)) : 0.6;
+    const tint = matchScale && !golden ? getComputedStyle(origin).color : "";
+    let landed = 0;
+    const animations = Array.from({ length: count }, (_, index) => {
+      const bolt = document.createElement("span");
+      bolt.className = icon === "gem" ? "fx-xp-bolt gem" : golden ? "fx-xp-bolt golden" : "fx-xp-bolt";
+      // The proposal's game objects (body only, sprite from illustrations.js); the flat glyphs are a fallback.
+      bolt.innerHTML = document.getElementById("dl-game-objects")
+        ? `<svg aria-hidden="true" focusable="false"><use href="#go-${icon === "gem" ? "gem" : "bolt"}-b"/></svg>`
+        : icon === "gem" ? GEM_SVG : BOLT_SVG;
+      bolt.style.left = `${x}px`;
+      bolt.style.top = `${y}px`;
+      if (tint) bolt.style.color = tint;
+      layer.append(bolt);
+      // Bolts fan out on launch, then converge on the badge: a sideways bow that fades to zero and a
       // lift that peaks early, so the flight reads as thrown rather than slid.
-      const spread = (index - 3) * 15;
+      const spread = (index - (count - 1) / 2) * 12;
       const keyframes = Array.from({ length: 17 }, (_, step) => {
         const t = step / 16;
         const bow = Math.sin(Math.PI * t) * (1 - t * 0.35);
         const px = t * t * dx * 0.35 + t * dx * 0.65 + bow * spread;
         const py = t * dy - Math.sin(Math.PI * Math.min(1, t * 1.15)) * (36 + (index % 3) * 10);
-        return { transform: `translate(${px}px, ${py}px) scale(${0.55 + bow * 0.7})`, opacity: t < 0.86 ? 1 : (1 - t) / 0.14 };
+        const scale = matchScale ? (fromScale + (toScale - fromScale) * t) * (1 + bow * 0.2) : 0.6 + bow * 0.6;
+        const turn = matchScale ? Math.sin(Math.PI * t) * (index % 2 ? 14 : -14) : (1 - t) * (index % 2 ? 18 : -18);
+        return { transform: `translate(${px}px, ${py}px) rotate(${turn}deg) scale(${scale})`, opacity: t < 0.86 ? 1 : (1 - t) / 0.14 };
       });
-      const flight = spark.animate(keyframes, { duration: 640, delay: index * 38, easing: "cubic-bezier(.45, .05, .25, 1)", fill: "both" });
-      return flight.finished.catch(() => {}).finally(() => spark.remove());
+      const flight = bolt.animate(keyframes, { duration, delay: index * 70, easing: "cubic-bezier(.45, .05, .25, 1)", fill: "both" });
+      return flight.finished.catch(() => {}).finally(() => {
+        bolt.remove();
+        landed++;
+        if (counter && amount > 0 && counter.isConnected) counter.textContent = format(start + Math.round((amount * landed) / count));
+        if (target.isConnected) {
+          target.classList.remove("xp-catch");
+          void target.offsetWidth;
+          target.classList.add("xp-catch");
+        }
+        playBoltTick(landed, count);
+      });
     });
-    // The badge settles once, when the last orb lands, rather than bouncing per orb.
     Promise.all(animations).then(() => {
-      if (!target.isConnected || prefersReducedMotion()) return;
-      target.classList.remove("xp-catch");
-      void target.offsetWidth;
-      target.classList.add("xp-catch");
+      if (counter?.isConnected) counter.textContent = format(end);
       target.addEventListener("animationend", () => target.classList.remove("xp-catch"), { once: true });
     }).catch(() => {});
+  }
+
+  // A rising tick per landed bolt, quiet enough to stay pleasant across a dozen bolts.
+  function playBoltTick(index, total) {
+    if (!soundEnabled() || audio?.state !== "running") return;
+    try { tone(audio, 880 + (index / total) * 660, audio.currentTime, 0.09, 0.05, "triangle"); } catch (_) {}
   }
 
   return {
