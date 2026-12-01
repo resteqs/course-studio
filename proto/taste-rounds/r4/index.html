@@ -1,0 +1,1826 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taste Rounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one lesson at a time in a reading column, letter tabs above, a decision sheet below. */
+:root {
+  --bg: #f6f7fa; --panel: #ffffff; --fg: #1b2030; --muted: #5b6275; --line: #dde1ea;
+  --accent: #3a56d4; --accent-soft: #e8ecfb; --good: #1d8a4e; --bad: #c2412d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body); }
+[hidden] { display: none !important; }
+.page { max-width: 780px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+h2 { font-size: 1.2rem; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.intro { display: grid; gap: 8px; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.steps { margin: 6px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 2px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { position: relative; font: 600 1rem var(--font-display); min-width: 48px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.tab .seen { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.tab.is-seen .seen { background: var(--good); }
+.tab.decide { padding: 0 16px; }
+.tab:focus-visible, .nav button:focus-visible, .save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 16px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lesson-tag { font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lesson-body { min-width: 0; overflow-x: auto; }
+.note { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.note em { font-style: normal; opacity: .75; }
+textarea, .why { font: inherit; font-size: .95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.nav button { font: 500 .95rem var(--font-body); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.decision { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 18px; }
+.row { display: grid; gap: 8px; }
+.row > span { font-weight: 600; }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--line); font: 600 1rem var(--font-display); cursor: pointer; background: var(--bg); }
+.pick input:checked + span { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled + span { opacity: .35; cursor: not-allowed; }
+.save { justify-self: start; font: 600 1rem var(--font-display); padding: 12px 22px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+.save:disabled { opacity: .5; cursor: not-allowed; }
+.parts { display: grid; gap: 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 14px 0; }
+.parts-head { margin: 0; font-weight: 600; } .parts-head em { font-style: normal; font-weight: 400; color: var(--muted); }
+.parts .row > span { font-weight: 500; color: var(--muted); }
+.pick.none span { width: auto; padding: 0 12px; font: 500 .85rem var(--font-body); }
+.copybox { display: grid; gap: 8px; }
+.copybox p { margin: 0; color: var(--muted); font-size: .9rem; }
+.copybox textarea { font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--good); } .status.err { color: var(--bad); }
+.reveal { display: grid; gap: 10px; }
+.reveal-table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tr.fav td:first-child { color: var(--good); font-weight: 700; }
+tr.least td:first-child { color: var(--bad); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<main class="page">
+  <section class="intro">
+    <span class="eyebrow">Round 4, lessons</span>
+    <h1>The advantage</h1>
+    <p>Four short lessons teach the same idea with different structures. Each takes about 4 minutes. They are blind: who made them and which approach they use stays hidden until you save.</p>
+    <ol class="steps"><li>Read each version as a learner, and try its check at the end.</li><li>Note anywhere it lost or confused you (optional).</li><li>Pick your favourite and your least favourite, and say why in one line. Optionally, pick the best part of each kind.</li></ol>
+  </section>
+  <nav class="tabs" role="tablist" aria-label="Versions"><button type="button" class="tab" role="tab" id="tab-A" aria-controls="lesson-A" data-letter="A">A<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-B" aria-controls="lesson-B" data-letter="B">B<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-C" aria-controls="lesson-C" data-letter="C">C<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-D" aria-controls="lesson-D" data-letter="D">D<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab decide" id="tab-decide" data-letter="decide">Decide</button></nav>
+  <article class="lesson" id="lesson-A" data-letter="A" hidden><header class="lesson-head"><span class="lesson-tag">Version A</span></header><div class="lesson-body"><section class="variant" data-variant="V3" aria-label="Lesson on Advantage">
+<style>
+[data-variant="V3"]{color:var(--fg);background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;line-height:1.55;max-width:920px;margin:0 auto;padding:1.2rem 1rem 2rem;box-sizing:border-box}
+[data-variant="V3"] *,[data-variant="V3"] *::before,[data-variant="V3"] *::after{box-sizing:border-box}
+[data-variant="V3"] .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:.75rem;padding-bottom:.75rem;margin-bottom:1rem;border-bottom:1px solid var(--line)}
+[data-variant="V3"] .ey{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 .15rem}
+[data-variant="V3"] .tt{font-size:1.38rem;line-height:1.25;margin:0}
+[data-variant="V3"] .pw{min-width:140px;text-align:right}
+[data-variant="V3"] .pl{font-size:.84rem;color:var(--muted);margin-bottom:.28rem;font-variant-numeric:tabular-nums}
+[data-variant="V3"] .pt{width:140px;height:6px;border-radius:999px;background:var(--panel);border:1px solid var(--line);overflow:hidden;margin-left:auto}
+[data-variant="V3"] .pf{height:100%;width:12.5%;background:var(--accent);transition:width 220ms ease}
+[data-variant="V3"] .fl{display:flex;flex-direction:column;gap:1rem}
+[data-variant="V3"] .sp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:1rem;align-items:start}
+[data-variant="V3"] .jw{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:.9rem;align-items:start}
+[data-variant="V3"] .sk{display:flex;flex-direction:column;gap:.85rem}
+[data-variant="V3"] .st{position:sticky;top:1rem}
+[data-variant="V3"] .cd{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.95rem 1.05rem;transition:border-color 180ms ease}
+[data-variant="V3"] .cd.is-cur{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}
+[data-variant="V3"] .cd:focus{outline:2px solid var(--accent);outline-offset:2px}
+[data-variant="V3"] .tg{font-size:.77rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin:0 0 .3rem}
+[data-variant="V3"] .cd p{margin:0 0 .55rem}
+[data-variant="V3"] .cd p:last-child{margin-bottom:0}
+[data-variant="V3"] mark.term{background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:var(--fg);font-weight:700;padding:.05em .35em;border-radius:6px;border-bottom:2px solid var(--accent)}
+[data-variant="V3"] .df{background:color-mix(in srgb,var(--accent) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-left:4px solid var(--accent);border-radius:10px;padding:.65rem .85rem;margin:.65rem 0;font-size:.94rem}
+[data-variant="V3"] .cb{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.65rem .85rem;margin:.65rem 0}
+[data-variant="V3"] .sr{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin-bottom:.3rem;font-size:.94rem;font-weight:600}
+[data-variant="V3"] .sv{color:var(--accent);font-variant-numeric:tabular-nums}
+[data-variant="V3"] input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
+[data-variant="V3"] .tk{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:.15rem}
+[data-variant="V3"] .kb{display:flex;align-items:flex-start;gap:.6rem;margin:.65rem 0}
+[data-variant="V3"] .ki{flex:0 0 40px;width:40px;height:40px}
+[data-variant="V3"] .ki svg{width:40px;height:40px;display:block}
+[data-variant="V3"] .ku{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.5rem .75rem;font-size:.91rem;margin:0}
+[data-variant="V3"] .op{display:flex;flex-direction:column;gap:.45rem;margin:.65rem 0}
+[data-variant="V3"] .ob{width:100%;text-align:left;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:.58rem .78rem;font-size:.93rem;line-height:1.4;cursor:pointer;transition:border-color 150ms ease,background-color 150ms ease}
+[data-variant="V3"] .ob:hover:not(:disabled){border-color:var(--accent)}
+[data-variant="V3"] .ob:focus-visible,[data-variant="V3"] .bt:focus-visible,[data-variant="V3"] .bs:focus-visible,[data-variant="V3"] input[type="range"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-variant="V3"] .ob[data-state="wrong"]{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+[data-variant="V3"] .ob[data-state="right"]{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel));font-weight:600}
+[data-variant="V3"] .ob:disabled{cursor:default}
+[data-variant="V3"] .fb{border-radius:10px;padding:.58rem .78rem;font-size:.91rem;margin:.5rem 0 0}
+[data-variant="V3"] .fb.w{background:color-mix(in srgb,var(--bad) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--bad) 45%,var(--line))}
+[data-variant="V3"] .fb.r{background:color-mix(in srgb,var(--good) 11%,var(--bg));border:1px solid color-mix(in srgb,var(--good) 45%,var(--line))}
+[data-variant="V3"] .ac{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin-top:.7rem}
+[data-variant="V3"] .bt{background:var(--accent);color:var(--bg);border:1px solid var(--accent);border-radius:9px;padding:.48rem .95rem;font-size:.92rem;font-weight:600;cursor:pointer}
+[data-variant="V3"] .bt:disabled{opacity:.45;cursor:not-allowed}
+[data-variant="V3"] .bs{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:.34rem .68rem;font-size:.84rem;font-weight:600;cursor:pointer}
+[data-variant="V3"] .bs:hover{border-color:var(--accent)}
+[data-variant="V3"] .pc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:.75rem}
+[data-variant="V3"] .pn{font-size:.83rem;font-weight:700;color:var(--muted);margin:0 0 .35rem;text-align:center}
+[data-variant="V3"] .pc svg{width:100%;height:auto;display:block}
+[data-variant="V3"] .px{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.5rem;margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--line)}
+[data-variant="V3"] .py{font-size:.87rem;color:var(--muted);margin:0;flex:1 1 170px}
+[data-variant="V3"] .sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:.6rem 0}
+[data-variant="V3"] .si{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.48rem .65rem;font-size:.89rem}
+[data-variant="V3"] .si strong{display:block;margin-bottom:.1rem}
+[data-variant="V3"] .sp1 strong{color:var(--good)}
+[data-variant="V3"] .sp2 strong{color:var(--bad)}
+[data-variant="V3"] .sp3 strong{color:var(--accent)}
+[data-variant="V3"] .fm{background:var(--bg);border:2px solid color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:14px;padding:.95rem;margin:.65rem 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.85rem 1.2rem;align-items:center}
+[data-variant="V3"] .fe{font-size:clamp(1.15rem,2.4vw,1.48rem);font-weight:700;padding:.68rem .9rem;border-radius:10px;background:color-mix(in srgb,var(--accent) 11%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));text-align:center;white-space:nowrap}
+[data-variant="V3"] .sl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35rem;font-size:.92rem}
+[data-variant="V3"] .sl code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));padding:.05em .3em;border-radius:5px}
+[data-variant="V3"] [hidden]{display:none !important}
+[data-variant="V3"] .gl{opacity:0;transition:opacity 200ms ease}
+[data-variant="V3"] .pc.show-gaps .gl{opacity:1}
+[data-variant="V3"] .st2{opacity:.14;transition:opacity 220ms ease}
+[data-variant="V3"] .st2.vis{opacity:1}
+@media (max-width:720px){
+[data-variant="V3"] .sp,[data-variant="V3"] .jw,[data-variant="V3"] .fm,[data-variant="V3"] .sg{grid-template-columns:1fr}
+[data-variant="V3"] .st{position:static}
+[data-variant="V3"] .pw{text-align:left}
+[data-variant="V3"] .pt{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+[data-variant="V3"] *{transition:none !important}
+}
+</style>
+
+<header class="hd">
+  <div>
+    <p class="ey">Reinforcement Learning</p>
+    <h2 class="tt">How much better than usual?</h2>
+  </div>
+  <div class="pw" aria-live="polite">
+    <div class="pl" data-progress-label>Step 1 of 8</div>
+    <div class="pt"><div class="pf" data-progress-fill></div></div>
+  </div>
+</header>
+
+<div class="fl">
+      <article class="cd is-cur" data-step="1" tabindex="-1">
+        <div class="tg">Step 1</div>
+        <p>At the junction, the short left way has a door open half the time and is worth 4.5. The longer right way is always open and worth 8.1. With a coin flip, the junction is worth 6.3.</p>
+        <p>You can change how often the robot goes left or right at the junction. Make the junction worth as much as possible.</p>
+        <div class="jw">
+          <div>
+            <div class="cb">
+              <label class="sr" for="v3-right-slider"><span>How often the robot goes right</span><span class="sv" data-share-label>50%</span></label>
+              <input id="v3-right-slider" type="range" min="0" max="100" step="5" value="50"/>
+              <div class="tk" aria-hidden="true"><span>0% left</span><span>50%</span><span>100% right</span></div>
+            </div>
+            <div class="kb">
+              <span class="ki" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><path d="M27 38q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 36h5m26 0h5" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg></span>
+              <p class="ku">Move the slider to watch the junction's value line shift between the two bars.</p>
+            </div>
+          </div>
+          <aside class="pc" data-pic="junction" aria-label="Junction mechanics and action value bars">
+            <p class="pn">Robot vacuum at the junction</p>
+            <svg viewBox="0 0 380 336" role="img" aria-label="Left way worth 4.5, right way worth 8.1, and junction value line">
+              <rect x="8" y="6" width="364" height="106" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/>
+              <path data-path-left d="M180 86 Q130 78 96 52" fill="none" stroke="var(--muted)" stroke-width="4" stroke-linecap="round"/>
+              <path data-path-right d="M200 86 Q250 78 284 52" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+              <rect x="34" y="18" width="108" height="36" rx="7" fill="var(--panel)" stroke="var(--line)"/>
+              <rect x="42" y="25" width="14" height="22" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+              <line x1="42" y1="25" x2="50" y2="39" stroke="var(--bad)" stroke-width="2"/>
+              <text x="62" y="34" font-size="11" font-weight="700" fill="var(--fg)">Left way (4.5)</text>
+              <text x="62" y="47" font-size="9.5" fill="var(--muted)">Door open 50%</text>
+              <rect x="238" y="18" width="108" height="36" rx="7" fill="var(--panel)" stroke="var(--line)"/>
+              <path d="M246 47 V27 H260 V47" fill="none" stroke="var(--good)" stroke-width="2" stroke-linecap="round"/>
+              <text x="266" y="34" font-size="11" font-weight="700" fill="var(--fg)">Right way (8.1)</text>
+              <text x="266" y="47" font-size="9.5" fill="var(--muted)">Always open</text>
+              <rect x="108" y="66" width="42" height="18" rx="9" fill="var(--panel)" stroke="var(--line)"/>
+              <text data-svg-left-pct x="129" y="79" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--fg)">50%</text>
+              <rect x="230" y="66" width="42" height="18" rx="9" fill="var(--panel)" stroke="var(--line)"/>
+              <text data-svg-right-pct x="251" y="79" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">50%</text>
+              <circle cx="190" cy="88" r="13" fill="var(--panel)" stroke="var(--accent)" stroke-width="2.5"/>
+              <circle cx="190" cy="84" r="3" fill="var(--accent)"/>
+              <text x="190" y="108" text-anchor="middle" font-size="9.5" fill="var(--muted)">Robot at junction</text>
+              <line x1="38" y1="302" x2="346" y2="302" stroke="var(--line)" stroke-width="1.5"/>
+              <line x1="38" y1="254" x2="346" y2="254" stroke="var(--line)" stroke-dasharray="2 4"/>
+              <line x1="38" y1="206" x2="346" y2="206" stroke="var(--line)" stroke-dasharray="2 4"/>
+              <line x1="38" y1="158" x2="346" y2="158" stroke="var(--line)" stroke-dasharray="2 4"/>
+              <text x="30" y="306" text-anchor="end" font-size="10" fill="var(--muted)">0</text>
+              <text x="30" y="258" text-anchor="end" font-size="10" fill="var(--muted)">3</text>
+              <text x="30" y="210" text-anchor="end" font-size="10" fill="var(--muted)">6</text>
+              <text x="30" y="162" text-anchor="end" font-size="10" fill="var(--muted)">9</text>
+              <rect x="58" y="230" width="68" height="72" rx="6" fill="color-mix(in srgb,var(--muted) 26%,var(--panel))" stroke="var(--muted)" stroke-width="1.5"/>
+              <text x="92" y="252" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">4.5</text>
+              <text x="92" y="320" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">Left way</text>
+              <rect x="254" y="172.4" width="68" height="129.6" rx="6" fill="color-mix(in srgb,var(--accent) 22%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+              <text x="288" y="194" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">8.1</text>
+              <text x="288" y="320" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">Right way</text>
+              <g class="gl">
+                <rect x="44" y="124" width="96" height="22" rx="11" fill="var(--bg)" stroke="var(--bad)" stroke-width="1.2"/>
+                <text data-gap-left-label x="92" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">Gap: &minus;1.8</text>
+                <line data-gap-left-line x1="92" y1="201.2" x2="92" y2="230" stroke="var(--bad)" stroke-width="3" stroke-linecap="round"/>
+                <rect x="240" y="124" width="96" height="22" rx="11" fill="var(--bg)" stroke="var(--good)" stroke-width="1.2"/>
+                <text data-gap-right-label x="288" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="var(--good)">Gap: +1.8</text>
+                <line data-gap-right-line x1="288" y1="201.2" x2="288" y2="172.4" stroke="var(--good)" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <g data-val-group transform="translate(0,201.2)">
+                <line x1="38" y1="0" x2="346" y2="0" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+                <rect x="142" y="-12" width="96" height="24" rx="12" fill="var(--fg)"/>
+                <text data-svg-val-label x="190" y="4" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--bg)">Value: 6.3</text>
+              </g>
+            </svg>
+          </aside>
+        </div>
+        <div class="ac"><button type="button" class="bt" data-continue="2">Continue</button></div>
+      </article>
+
+      <article class="cd" data-step="2" tabindex="-1" hidden>
+        <div class="tg">Step 2</div>
+        <p>At a coin flip, which bar sits above the line, and what happens when you favour it?</p>
+        <div class="op" data-quiz="reflect">
+          <button type="button" class="ob" data-choice="right-up">Right way sits above it, and favouring right raises the value.</button>
+          <button type="button" class="ob" data-choice="left-up">Left way sits above it, and favouring left raises the value.</button>
+          <button type="button" class="ob" data-choice="same">Neither bar sits above it, so the value stays at 6.3.</button>
+        </div>
+        <div class="fb w" data-quiz-hint="reflect" hidden>Check which bar is taller than 6.3, then slide toward 100% right.</div>
+        <div class="fb r" data-quiz-why="reflect" hidden>The right way is worth 8.1, above 6.3. Favouring the taller bar pulls the average up.</div>
+        <div class="kb" data-kubo="reflect-win" hidden>
+          <span class="ki" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><path d="M27 38q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 36h5m26 0h5" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg></span>
+          <p class="ku">Good eye, and the gap between a bar and that line has a name.</p>
+        </div>
+        <div class="ac">
+          <button type="button" class="bs" data-show-answer="reflect" hidden>Show the answer</button>
+          <button type="button" class="bt" data-continue="3" disabled>Continue</button>
+        </div>
+      </article>
+
+      <article class="cd" data-step="3" tabindex="-1" hidden>
+        <div class="tg">Step 3</div>
+        <p>The gap between an action's bar and the average line is its <mark class="term">advantage</mark>. It says how much better or worse an action is than what the policy does on average.</p>
+        <p>At a coin flip, going right has an advantage of 8.1 &minus; 6.3 = +1.8, and going left has 4.5 &minus; 6.3 = &minus;1.8. Move the slider to watch both gaps update.</p>
+        <div class="df"><strong>Advantage:</strong> How much better or worse an action is than the policy's average in that state.</div>
+        <div class="ac"><button type="button" class="bt" data-continue="4">Continue</button></div>
+      </article>
+
+  <article class="cd" data-step="4" tabindex="-1" hidden>
+    <div class="tg">Step 4</div>
+    <p>The sign compares an action with the policy's usual result.</p>
+    <div class="sg">
+      <div class="si sp1"><strong>Positive (+)</strong>Better than usual.</div>
+      <div class="si sp2"><strong>Negative (&minus;)</strong>Worse than usual.</div>
+      <div class="si sp3"><strong>Zero (0)</strong>Same as average.</div>
+    </div>
+    <p>At 75% right, the junction is worth 7.2, so going right is +0.9 and going left is &minus;2.7. What does the minus sign mean?</p>
+    <div class="op" data-quiz="sign">
+      <button type="button" class="ob" data-choice="worse">Going left is worse than the policy's current average.</button>
+      <button type="button" class="ob" data-choice="neg-return">Going left gives a negative return on its own.</button>
+      <button type="button" class="ob" data-choice="more-left">The policy should go left more often.</button>
+    </div>
+    <div class="fb w" data-quiz-hint="sign" hidden>Going left is still worth 4.5 on its own. Compare 4.5 with 7.2.</div>
+    <div class="fb r" data-quiz-why="sign" hidden>Going left is positive at 4.5, yet 2.7 below the 7.2 average. Negative means worse than usual.</div>
+    <div class="ac">
+      <button type="button" class="bs" data-show-answer="sign" hidden>Show the answer</button>
+      <button type="button" class="bt" data-continue="5" disabled>Continue</button>
+    </div>
+  </article>
+
+  <div class="sp" data-block="best" hidden>
+    <article class="cd" data-step="5" tabindex="-1">
+      <div class="tg">Step 5</div>
+      <p>When a policy always picks the best action, that action's advantage is 0 and the others are negative. Click through the stages beside this text to watch the average line climb.</p>
+      <p>At 100% right, the junction is worth 8.1, so going right has advantage 0 and going left is &minus;3.6.</p>
+      <div class="ac"><button type="button" class="bt" data-continue="6">Continue</button></div>
+    </article>
+
+    <aside class="pc" data-pic="stages" aria-label="Three stages showing the average line climbing to the best action">
+      <p class="pn">How the best action's advantage shrinks to zero</p>
+      <svg viewBox="0 0 420 198" role="img" aria-label="Panels for 50%, 75%, and 100% right">
+        <g class="st2 vis" data-stage="1">
+          <rect x="8" y="8" width="128" height="182" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+          <text x="72" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">50% right</text>
+          <text x="72" y="40" text-anchor="middle" font-size="10" fill="var(--muted)">Value = 6.3</text>
+          <rect x="28" y="121" width="32" height="45" rx="4" fill="color-mix(in srgb,var(--muted) 25%,var(--panel))" stroke="var(--muted)"/>
+          <rect x="84" y="85" width="32" height="81" rx="4" fill="color-mix(in srgb,var(--accent) 22%,var(--panel))" stroke="var(--accent)"/>
+          <line x1="18" y1="103" x2="126" y2="103" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <line x1="44" y1="103" x2="44" y2="121" stroke="var(--bad)" stroke-width="2.5"/>
+          <line x1="100" y1="103" x2="100" y2="85" stroke="var(--good)" stroke-width="2.5"/>
+          <text x="44" y="179" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--bad)">&minus;1.8</text>
+          <text x="100" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--good)">+1.8</text>
+        </g>
+        <g class="st2" data-stage="2">
+          <rect x="146" y="8" width="128" height="182" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+          <text x="210" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">75% right</text>
+          <text x="210" y="40" text-anchor="middle" font-size="10" fill="var(--muted)">Value = 7.2</text>
+          <rect x="166" y="121" width="32" height="45" rx="4" fill="color-mix(in srgb,var(--muted) 25%,var(--panel))" stroke="var(--muted)"/>
+          <rect x="222" y="85" width="32" height="81" rx="4" fill="color-mix(in srgb,var(--accent) 22%,var(--panel))" stroke="var(--accent)"/>
+          <line x1="156" y1="94" x2="264" y2="94" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <line x1="182" y1="94" x2="182" y2="121" stroke="var(--bad)" stroke-width="2.5"/>
+          <line x1="238" y1="94" x2="238" y2="85" stroke="var(--good)" stroke-width="2.5"/>
+          <text x="182" y="179" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--bad)">&minus;2.7</text>
+          <text x="238" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--good)">+0.9</text>
+        </g>
+        <g class="st2" data-stage="3">
+          <rect x="284" y="8" width="128" height="182" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+          <text x="348" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--fg)">100% right</text>
+          <text x="348" y="40" text-anchor="middle" font-size="10" fill="var(--muted)">Value = 8.1</text>
+          <rect x="304" y="121" width="32" height="45" rx="4" fill="color-mix(in srgb,var(--muted) 25%,var(--panel))" stroke="var(--muted)"/>
+          <rect x="360" y="85" width="32" height="81" rx="4" fill="color-mix(in srgb,var(--accent) 22%,var(--panel))" stroke="var(--accent)"/>
+          <line x1="294" y1="85" x2="402" y2="85" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <line x1="320" y1="85" x2="320" y2="121" stroke="var(--bad)" stroke-width="2.5"/>
+          <circle cx="376" cy="85" r="4" fill="var(--accent)"/>
+          <text x="320" y="179" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--bad)">&minus;3.6</text>
+          <text x="376" y="75" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">0</text>
+        </g>
+      </svg>
+      <div class="px">
+        <p class="py" data-stage-caption>50% right: average is 6.3.</p>
+        <button type="button" class="bs" data-stage-next>Next part: 75% right</button>
+      </div>
+    </aside>
+  </div>
+
+  <article class="cd" data-step="6" tabindex="-1" hidden>
+    <div class="tg">Step 6</div>
+    <p>If the policy already chooses, why compute the advantage? Comparing each action with the average shows how to improve the policy: make positive-advantage actions more likely. PPO uses advantages in exactly this way.</p>
+    <div class="kb">
+      <span class="ki" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><path d="M27 38q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 36h5m26 0h5" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg></span>
+      <p class="ku">Positive advantage means nudge those odds up, and negative means nudge them down.</p>
+    </div>
+    <div class="ac"><button type="button" class="bt" data-continue="7">Continue</button></div>
+  </article>
+
+  <article class="cd" data-step="7" tabindex="-1" hidden>
+    <div class="tg">Step 7</div>
+    <p>Now read the formula using the values you already know.</p>
+    <div class="fm">
+      <div class="fe" aria-label="A pi of s, a equals Q pi of s, a minus V pi of s">A<sub>&pi;</sub>(s, a) = Q<sub>&pi;</sub>(s, a) &minus; V<sub>&pi;</sub>(s)</div>
+      <ul class="sl">
+        <li><code>A<sub>&pi;</sub>(s, a)</code> advantage of action <code>a</code> in state <code>s</code> under <code>&pi;</code></li>
+        <li><code>Q<sub>&pi;</sub>(s, a)</code> expected return taking <code>a</code> in <code>s</code>, then following <code>&pi;</code></li>
+        <li><code>V<sub>&pi;</sub>(s)</code> expected return from <code>s</code> on average under <code>&pi;</code></li>
+      </ul>
+    </div>
+    <div class="ac"><button type="button" class="bt" data-continue="8">Continue</button></div>
+  </article>
+
+  <div class="sp" data-block="kitchen" hidden>
+    <article class="cd" data-step="8" tabindex="-1">
+      <div class="tg">Step 8</div>
+      <p>Now try a second junction near the kitchen, where going up is worth 5 and going down is worth 3. At a coin flip, the junction is worth 4, so going up is +1 and going down is &minus;1.</p>
+      <p>If the robot switches to going up 75% of the time, what happens to going up's advantage?</p>
+      <div class="op" data-quiz="kitchen">
+        <button type="button" class="ob" data-choice="drops">It drops to +0.5 because the average rises to 4.5.</button>
+        <button type="button" class="ob" data-choice="stays">It stays at +1 because going up is worth 5.</button>
+        <button type="button" class="ob" data-choice="grows">It grows to +1.5 because up is picked more.</button>
+      </div>
+      <div class="kb" data-kubo="kitchen-hint" hidden>
+        <span class="ki" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><path d="M27 38q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 36h5m26 0h5" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg></span>
+        <p class="ku">Going up more often pulls the average line closer to 5, so check the remaining gap.</p>
+      </div>
+      <div class="fb r" data-quiz-why="kitchen" hidden>At 75% up, the average rises to 0.75 &times; 5 + 0.25 &times; 3 = 4.5. Going up is now +0.5, and going down is &minus;1.5.</div>
+      <div class="kb" data-kubo="kitchen-done" hidden>
+        <span class="ki" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><path d="M27 38q5 6 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 36h5m26 0h5" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg></span>
+        <p class="ku">Well done, and now you can see how every action compares with the policy's average.</p>
+      </div>
+      <div class="ac"><button type="button" class="bs" data-show-answer="kitchen" hidden>Show the answer</button></div>
+    </article>
+
+    <aside class="pc" data-pic="kitchen" aria-label="Kitchen junction values and advantages">
+      <p class="pn">Kitchen junction</p>
+      <svg viewBox="0 0 360 278" role="img" aria-label="Kitchen junction with up worth 5 and down worth 3">
+        <rect x="8" y="6" width="344" height="86" rx="10" fill="var(--bg)" stroke="var(--line)"/>
+        <circle cx="74" cy="49" r="12" fill="var(--panel)" stroke="var(--accent)" stroke-width="2.5"/>
+        <circle cx="74" cy="45" r="2.8" fill="var(--accent)"/>
+        <path d="M88 44 Q142 26 202 28" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M88 54 Q142 72 202 70" fill="none" stroke="var(--muted)" stroke-width="3.5" stroke-linecap="round"/>
+        <rect x="206" y="14" width="132" height="28" rx="7" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="272" y="32" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">Up to kitchen (5)</text>
+        <rect x="206" y="54" width="132" height="28" rx="7" fill="var(--panel)" stroke="var(--line)"/>
+        <text x="272" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">Down hallway (3)</text>
+        <line x1="40" y1="248" x2="332" y2="248" stroke="var(--line)" stroke-width="1.5"/>
+        <line x1="40" y1="182" x2="332" y2="182" stroke="var(--line)" stroke-dasharray="2 4"/>
+        <line x1="40" y1="116" x2="332" y2="116" stroke="var(--line)" stroke-dasharray="2 4"/>
+        <text x="32" y="252" text-anchor="end" font-size="10" fill="var(--muted)">0</text>
+        <text x="32" y="186" text-anchor="end" font-size="10" fill="var(--muted)">3</text>
+        <text x="32" y="120" text-anchor="end" font-size="10" fill="var(--muted)">6</text>
+        <rect x="64" y="138" width="66" height="110" rx="6" fill="color-mix(in srgb,var(--accent) 22%,var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="97" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">5</text>
+        <text x="97" y="266" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">Up</text>
+        <rect x="234" y="182" width="66" height="66" rx="6" fill="color-mix(in srgb,var(--muted) 25%,var(--panel))" stroke="var(--muted)" stroke-width="1.5"/>
+        <text x="267" y="204" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">3</text>
+        <text x="267" y="266" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">Down</text>
+        <rect x="52" y="106" width="90" height="22" rx="11" fill="var(--bg)" stroke="var(--good)" stroke-width="1.2"/>
+        <text data-k-up-gap x="97" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="var(--good)">Up: +1</text>
+        <line data-k-up-line x1="97" y1="160" x2="97" y2="138" stroke="var(--good)" stroke-width="3" stroke-linecap="round"/>
+        <rect x="222" y="106" width="90" height="22" rx="11" fill="var(--bg)" stroke="var(--bad)" stroke-width="1.2"/>
+        <text data-k-down-gap x="267" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">Down: &minus;1</text>
+        <line data-k-down-line x1="267" y1="160" x2="267" y2="182" stroke="var(--bad)" stroke-width="3" stroke-linecap="round"/>
+        <g data-k-val-group transform="translate(0,160)">
+          <line x1="40" y1="0" x2="332" y2="0" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+          <rect x="137" y="-12" width="90" height="24" rx="12" fill="var(--fg)"/>
+          <text data-k-val-label x="182" y="4" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--bg)">Value: 4</text>
+        </g>
+      </svg>
+      <div class="px" data-k-controls hidden>
+        <p class="py" data-k-caption>75% up: average is 4.5, up is +0.5, down is &minus;1.5.</p>
+        <button type="button" class="bs" data-k-toggle>Show 50% coin flip</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+  var root=(document.currentScript&&document.currentScript.closest('[data-variant="V3"]'))||document.querySelector('[data-variant="V3"]');
+  if(!root)return;
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var totalSteps=8,progressLabel=root.querySelector('[data-progress-label]'),progressFill=root.querySelector('[data-progress-fill]');
+  function fmt(n){var r=Math.round(n*100)/100;return Math.abs(r)<1e-9?'0':String(r)}
+  function fmtSigned(n){var r=Math.round(n*100)/100;return Math.abs(r)<1e-9?'0':(r>0?'+':'\u2212')+Math.abs(r)}
+  var slider=root.querySelector('#v3-right-slider'),shareLabel=root.querySelector('[data-share-label]'),leftPct=root.querySelector('[data-svg-left-pct]'),rightPct=root.querySelector('[data-svg-right-pct]'),pathL=root.querySelector('[data-path-left]'),pathR=root.querySelector('[data-path-right]'),valGroup=root.querySelector('[data-val-group]'),valLabel=root.querySelector('[data-svg-val-label]'),gapLL=root.querySelector('[data-gap-left-label]'),gapRL=root.querySelector('[data-gap-right-label]'),gapL=root.querySelector('[data-gap-left-line]'),gapR=root.querySelector('[data-gap-right-line]'),jPic=root.querySelector('[data-pic="junction"]');
+  function updateJunction(pct){
+    var s=pct/100,v=s*8.1+(1-s)*4.5,gl=4.5-v,gr=8.1-v,y=302-v*16;
+    shareLabel.textContent=pct+'%';leftPct.textContent=(100-pct)+'%';rightPct.textContent=pct+'%';
+    pathL.setAttribute('stroke-width',String(1.5+(1-s)*4.5));pathR.setAttribute('stroke-width',String(1.5+s*4.5));
+    valGroup.setAttribute('transform','translate(0,'+y.toFixed(2)+')');valLabel.textContent='Value: '+fmt(v);
+    gapLL.textContent='Gap: '+fmtSigned(gl);gapRL.textContent='Gap: '+fmtSigned(gr);
+    gapL.setAttribute('y1',y.toFixed(2));gapR.setAttribute('y1',y.toFixed(2));
+  }
+  slider.addEventListener('input',function(){updateJunction(Number(slider.value))});
+  updateJunction(50);
+  function revealStep(num){
+    if(progressLabel)progressLabel.textContent='Step '+num+' of '+totalSteps;
+    if(progressFill)progressFill.style.width=((num/totalSteps)*100)+'%';
+    var prev=root.querySelector('[data-continue="'+num+'"]');if(prev)prev.hidden=true;
+    var cards=root.querySelectorAll('.cd');for(var i=0;i<cards.length;i++)cards[i].classList.remove('is-cur');
+    if(num===3&&jPic)jPic.classList.add('show-gaps');
+    if(num===5){var b=root.querySelector('[data-block="best"]');if(b)b.hidden=false}
+    if(num===8){var k=root.querySelector('[data-block="kitchen"]');if(k)k.hidden=false}
+    var target=root.querySelector('[data-step="'+num+'"]');
+    if(target){target.hidden=false;target.classList.add('is-cur');target.focus({preventScroll:true});if(!reduced&&target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'nearest'})}
+  }
+  var cBtns=root.querySelectorAll('[data-continue]');
+  for(var i=0;i<cBtns.length;i++)cBtns[i].addEventListener('click',function(){revealStep(Number(this.getAttribute('data-continue')))});
+  var stIdx=1,stBtn=root.querySelector('[data-stage-next]'),stCap=root.querySelector('[data-stage-caption]'),stCaps={1:'50% right: average is 6.3.',2:'75% right: average rises to 7.2.',3:'100% right: average hits 8.1, so right\u2019s gap is 0.'};
+  if(stBtn)stBtn.addEventListener('click',function(){
+    stIdx=stIdx<3?stIdx+1:1;
+    var st=root.querySelectorAll('[data-stage]');
+    for(var s=0;s<st.length;s++)st[s].classList.toggle('vis',Number(st[s].getAttribute('data-stage'))<=stIdx);
+    stCap.textContent=stCaps[stIdx];
+    stBtn.textContent=stIdx===1?'Next part: 75% right':(stIdx===2?'Next part: 100% right':'Replay from 50%');
+  });
+  var k75=false,kVG=root.querySelector('[data-k-val-group]'),kVL=root.querySelector('[data-k-val-label]'),kUG=root.querySelector('[data-k-up-gap]'),kDG=root.querySelector('[data-k-down-gap]'),kUL=root.querySelector('[data-k-up-line]'),kDL=root.querySelector('[data-k-down-line]'),kCtrl=root.querySelector('[data-k-controls]'),kCap=root.querySelector('[data-k-caption]'),kTog=root.querySelector('[data-k-toggle]');
+  function setK(is75){
+    k75=is75;
+    kVG.setAttribute('transform',is75?'translate(0,149)':'translate(0,160)');
+    kVL.textContent=is75?'Value: 4.5':'Value: 4';kUG.textContent=is75?'Up: +0.5':'Up: +1';kDG.textContent=is75?'Down: \u22121.5':'Down: \u22121';
+    kUL.setAttribute('y1',is75?'149':'160');kDL.setAttribute('y1',is75?'149':'160');
+    kCap.textContent=is75?'75% up: average is 4.5, up is +0.5, down is \u22121.5.':'50% coin flip: average is 4, up is +1, down is \u22121.';
+    kTog.textContent=is75?'Show 50% coin flip':'Show 75% up';
+  }
+  if(kTog)kTog.addEventListener('click',function(){setK(!k75)});
+  var ans={reflect:'right-up',sign:'worse',kitchen:'drops'};
+  function finishQuiz(name){
+    var g=root.querySelector('[data-quiz="'+name+'"]'),bs=g.querySelectorAll('.ob');
+    for(var b=0;b<bs.length;b++){bs[b].disabled=true;if(bs[b].getAttribute('data-choice')===ans[name])bs[b].setAttribute('data-state','right')}
+    var h=root.querySelector('[data-quiz-hint="'+name+'"]');if(h)h.hidden=true;
+    var sb=root.querySelector('[data-show-answer="'+name+'"]');if(sb)sb.hidden=true;
+    var w=root.querySelector('[data-quiz-why="'+name+'"]');if(w)w.hidden=false;
+    if(name==='reflect'){var kw=root.querySelector('[data-kubo="reflect-win"]');if(kw)kw.hidden=false;var c3=root.querySelector('[data-continue="3"]');if(c3)c3.disabled=false}
+    else if(name==='sign'){var c5=root.querySelector('[data-continue="5"]');if(c5)c5.disabled=false}
+    else if(name==='kitchen'){var kh=root.querySelector('[data-kubo="kitchen-hint"]');if(kh)kh.hidden=true;var kd=root.querySelector('[data-kubo="kitchen-done"]');if(kd)kd.hidden=false;if(kCtrl)kCtrl.hidden=false;setK(true)}
+  }
+  var qGroups=root.querySelectorAll('[data-quiz]');
+  for(var q=0;q<qGroups.length;q++)(function(g){
+    var name=g.getAttribute('data-quiz'),os=g.querySelectorAll('.ob');
+    for(var o=0;o<os.length;o++)os[o].addEventListener('click',function(){
+      if(this.getAttribute('data-choice')===ans[name])finishQuiz(name);
+      else{
+        this.setAttribute('data-state','wrong');
+        var h=root.querySelector('[data-quiz-hint="'+name+'"]');if(h)h.hidden=false;
+        if(name==='kitchen'){var kh=root.querySelector('[data-kubo="kitchen-hint"]');if(kh)kh.hidden=false}
+        var sb=root.querySelector('[data-show-answer="'+name+'"]');if(sb)sb.hidden=false;
+      }
+    });
+  })(qGroups[q]);
+  var sBtns=root.querySelectorAll('[data-show-answer]');
+  for(var a=0;a<sBtns.length;a++)sBtns[a].addEventListener('click',function(){finishQuiz(this.getAttribute('data-show-answer'))});
+})();
+</script>
+</section>
+</div><label class="note" for="note-A"><span>Where did Version A lose or confuse you? <em>optional</em></span><textarea id="note-A" rows="2" data-note="A" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-B" data-letter="B" hidden><header class="lesson-head"><span class="lesson-tag">Version B</span></header><div class="lesson-body"><section class="variant" data-variant="V1">
+<style>
+[data-variant="V1"] .nav[hidden]{display:none}
+[data-variant="V1"]{color:var(--fg);background:var(--bg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;max-width:800px;margin:0 auto;padding:1rem 1.1rem 2rem}
+[data-variant="V1"] *{box-sizing:border-box}
+[data-variant="V1"] .step{border-left:3px solid transparent;padding:.2rem 0 .4rem 1rem;margin:0 0 1.8rem}
+[data-variant="V1"] .step.new{border-left-color:var(--accent)}
+[data-variant="V1"] .kick{display:block;font-size:.76rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+[data-variant="V1"] h3{font-size:1.2rem;margin:.1rem 0 .6rem;outline:none}
+[data-variant="V1"] p{margin:.5rem 0}
+[data-variant="V1"] .fig{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.1rem;align-items:center;margin:.8rem 0}
+[data-variant="V1"] .fig.top{align-items:start}
+@media (max-width:640px){[data-variant="V1"] .fig{grid-template-columns:1fr}}
+[data-variant="V1"] svg{width:100%;height:auto;display:block}
+[data-variant="V1"] svg text{font:13px system-ui,-apple-system,sans-serif;fill:var(--fg)}
+[data-variant="V1"] svg .lab{text-anchor:middle;font-weight:600}
+[data-variant="V1"] svg .sub{text-anchor:middle;fill:var(--muted)}
+[data-variant="V1"] svg .end{text-anchor:end}
+[data-variant="V1"] svg .mid{text-anchor:middle}
+[data-variant="V1"] svg .ll{fill:var(--accent);font-weight:700}
+[data-variant="V1"] svg .ll2{fill:var(--muted)}
+[data-variant="V1"] svg .gl{text-anchor:middle;font-weight:700;font-size:14px}
+[data-variant="V1"] .bar{fill:color-mix(in srgb,var(--muted) 30%,var(--bg));stroke:var(--line)}
+[data-variant="V1"] .axis{stroke:var(--line);stroke-width:1.5}
+[data-variant="V1"] .avg{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:8 5}
+[data-variant="V1"] .old{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4}
+[data-variant="V1"] .gap.bad{fill:color-mix(in srgb,var(--bad) 30%,transparent);stroke:var(--bad);stroke-width:1.5}
+[data-variant="V1"] .gap.good{fill:color-mix(in srgb,var(--good) 30%,transparent);stroke:var(--good);stroke-width:1.5}
+[data-variant="V1"] .faint{opacity:.45}
+[data-variant="V1"] .zero{fill:var(--good)}
+[data-variant="V1"] .way{fill:none;stroke:var(--fg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+[data-variant="V1"] .door{stroke:var(--bad);stroke-width:6;stroke-dasharray:5 3}
+[data-variant="V1"] .chg{fill:color-mix(in srgb,var(--good) 25%,var(--bg));stroke:var(--good);stroke-width:1.5}
+[data-variant="V1"] .robot{fill:var(--accent)}
+[data-variant="V1"] .part{opacity:0;visibility:hidden;transition:opacity .45s ease}
+[data-variant="V1"] .part.on{opacity:1;visibility:visible}
+[data-variant="V1"] .caps{margin:0;padding-left:1.2rem}
+[data-variant="V1"] .caps li{margin:0 0 .6rem}
+[data-variant="V1"] button{font:inherit;color:var(--fg);cursor:pointer;border-radius:8px}
+[data-variant="V1"] button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[data-variant="V1"] .q{margin:.7rem 0}
+[data-variant="V1"] .prompt{font-weight:600}
+[data-variant="V1"] .opts{display:flex;flex-wrap:wrap;gap:.5rem;margin:.4rem 0}
+[data-variant="V1"] .opt{border:1.5px solid var(--line);background:var(--panel);padding:.45rem .9rem;text-align:left}
+[data-variant="V1"] .opt:hover{border-color:var(--accent)}
+[data-variant="V1"] .opt.tried{border-color:var(--bad);color:var(--muted)}
+[data-variant="V1"] .opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--panel));color:var(--fg)}
+[data-variant="V1"] .opt[aria-disabled="true"]{cursor:default}
+[data-variant="V1"] .fb{min-height:1.6em;margin:.3rem 0;padding-left:.6rem;border-left:3px solid transparent;outline:none}
+[data-variant="V1"] .fb.no{border-left-color:var(--bad)}
+[data-variant="V1"] .fb.ok{border-left-color:var(--good)}
+[data-variant="V1"] .show{visibility:hidden;border:1px dashed var(--line);background:transparent;color:var(--muted);font-size:.85rem;padding:.2rem .6rem}
+[data-variant="V1"] .show.on{visibility:visible}
+[data-variant="V1"] .more{border:1.5px solid var(--accent);background:var(--panel);padding:.4rem .9rem;margin-top:.4rem}
+[data-variant="V1"] .more:disabled{opacity:.55;cursor:default}
+[data-variant="V1"] .nav{display:flex;align-items:center;gap:.8rem;margin-top:1rem}
+[data-variant="V1"] .next{background:var(--accent);color:var(--bg);border:0;padding:.55rem 1.3rem;font-weight:700}
+[data-variant="V1"] .next:disabled{opacity:.4;cursor:not-allowed}
+[data-variant="V1"] .gate{font-size:.85rem;color:var(--muted)}
+[data-variant="V1"] .gate.off{visibility:hidden}
+[data-variant="V1"] .term{background:color-mix(in srgb,var(--accent) 22%,transparent);border-bottom:2px solid var(--accent);border-radius:3px;padding:0 .2em;color:var(--fg);font-weight:700;animation:v1flash 1.6s ease-out}
+@keyframes v1flash{0%{background:color-mix(in srgb,var(--accent) 65%,transparent)}100%{background:color-mix(in srgb,var(--accent) 22%,transparent)}}
+[data-variant="V1"] .defbox{border:2px solid var(--accent);background:var(--panel);border-radius:10px;padding:.7rem 1rem;margin:.8rem 0}
+[data-variant="V1"] .defbox .dt{margin:0;font-weight:700;color:var(--accent);text-transform:uppercase;font-size:.8rem;letter-spacing:.05em}
+[data-variant="V1"] .formula{border:2px solid var(--accent);background:var(--panel);border-radius:12px;padding:1.1rem 1.2rem;margin:.8rem 0}
+[data-variant="V1"] .f{display:block;text-align:center;font:italic 1.75rem/1.4 Georgia,"Times New Roman",serif;margin-bottom:.9rem}
+[data-variant="V1"] .legend{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;margin:0;border-top:1px solid var(--line);padding-top:.8rem}
+[data-variant="V1"] .legend dt{font:italic 1.05rem Georgia,"Times New Roman",serif;font-weight:700;white-space:nowrap}
+[data-variant="V1"] .legend dd{margin:0}
+[data-variant="V1"] .wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.6rem 1rem;margin-top:1rem}
+[data-variant="V1"] .wrap ul{margin:.3rem 0;padding-left:1.2rem}
+@media (prefers-reduced-motion:reduce){[data-variant="V1"] .part{transition:none}[data-variant="V1"] .term{animation:none}}
+</style>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 1 of 9</span>Warm-up: two kinds of value</h3>
+<p>The robot vacuum is back at the junction with a low battery. Two quick clicks to warm up.</p>
+<div class="fig top">
+<svg viewBox="0 0 360 200" role="img" aria-label="The robot at the junction. The left way is short and has a door that is open half the time; going left is worth 4.5. The right way is longer and always open; going right is worth 8.1. Both lead to the charger. With a coin flip the junction is worth 6.3.">
+<rect class="chg" x="150" y="8" width="60" height="26" rx="6"/><text class="mid" x="180" y="26">charger</text>
+<path class="way" d="M168,150 L120,100 L168,40"/>
+<line class="door" x1="134.6" y1="62.6" x2="153.4" y2="77.4"/>
+<text class="end" x="130" y="60">door, open</text><text class="end" x="130" y="74">half the time</text>
+<text class="end" x="112" y="106" font-weight="600">left way: short</text><text class="end" x="112" y="122">worth 4.5</text>
+<path class="way" d="M194,160 L320,160 L320,21 L212,21"/>
+<text class="mid" x="262" y="82" font-weight="600">right way: longer,</text><text class="mid" x="262" y="98" font-weight="600">always open</text><text class="mid" x="262" y="118">worth 8.1</text>
+<circle class="robot" cx="180" cy="160" r="13"/>
+<text class="mid" x="180" y="194">junction: worth 6.3 with a coin flip</text>
+</svg>
+<div>
+<div class="q need" data-why="It belongs to one choice made at the junction: go right, then carry on with the policy.">
+<p class="prompt">Going right is worth 8.1. What kind of value is that?</p>
+<div class="opts"><button class="opt" data-hint="Does 8.1 belong to the junction as a whole, or to one particular choice made there?">The junction's value, V</button><button class="opt" data-ok>An action value, Q</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+<div class="q need" data-why="It belongs to the junction as a whole. It is the coin flip's average of 4.5 and 8.1.">
+<p class="prompt">With the coin flip, the junction is worth 6.3. What kind of value is that?</p>
+<div class="opts"><button class="opt" data-ok>The junction's value, V</button><button class="opt" data-hint="Is 6.3 tied to one choice, or to the junction with the coin deciding the way?">An action value, Q</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+</div>
+</div>
+<div class="nav"><button class="next">Continue</button><span class="gate">Answer both questions to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 2 of 9</span>Is the coin flip a good policy?</h3>
+<p>Right now the robot flips a coin at the junction to choose its way.</p>
+<div class="q need" data-why="Going right is worth 8.1, but the coin sends the robot left half the time. That pulls the junction down to 6.3." data-unlock="#v1-s2more">
+<p class="prompt">Is the coin flip a good policy here?</p>
+<div class="opts"><button class="opt" data-ok>No, it could do better</button><button class="opt" data-hint="Compare 6.3, what the coin flip earns on average, with 8.1, what one of the ways earns.">Yes, it is as good as it can be</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+<p id="v1-s2more" hidden>In this lesson you'll learn one number per action that tells you which way to favour, at any junction. You get it by comparing each way with what the policy earns on average. Let's start with the left way.</p>
+<div class="nav"><button class="next">Continue</button><span class="gate">Answer the question to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 3 of 9</span>Worked example: the left way</h3>
+<p>Look for the gap between one bar and the dashed line.</p>
+<div class="reveal need" data-parts="3">
+<div class="fig">
+<svg viewBox="0 0 370 235" role="img" aria-label="Bar chart. Left way 4.5, right way 8.1, dashed average line at 6.3. The gap from the top of the left bar up to the line is minus 1.8.">
+<line class="axis" x1="30" y1="195" x2="272" y2="195"/>
+<g class="part" data-part="1">
+<rect class="bar" x="50" y="114" width="80" height="81"/><rect class="bar" x="190" y="49.2" width="80" height="145.8"/>
+<text class="lab" x="90" y="213">left way</text><text class="sub" x="90" y="229">worth 4.5</text>
+<text class="lab" x="230" y="213">right way</text><text class="sub" x="230" y="229">worth 8.1</text>
+</g>
+<g class="part" data-part="2"><line class="avg" x1="30" y1="81.6" x2="272" y2="81.6"/><text class="ll" x="278" y="86">average 6.3</text></g>
+<g class="part" data-part="3"><rect class="gap bad" x="50" y="81.6" width="80" height="32.4"/><text class="gl" x="90" y="103">−1.8</text></g>
+</svg>
+<ol class="caps">
+<li class="part" data-part="1">The bars are the two action values: left 4.5, right 8.1.</li>
+<li class="part" data-part="2">The dashed line is the junction's value under the coin flip, 6.3, halfway between the bars.</li>
+<li class="part" data-part="3">The red block is the gap: 4.5 − 6.3 = −1.8. Going left falls 1.8 short of the average.</li>
+</ol>
+</div>
+<button class="more">Show next part (1 of 3)</button>
+</div>
+<div class="after" hidden>
+<p>This gap is called the <mark class="term">advantage</mark> of going left.</p>
+<div class="defbox"><p class="dt">Advantage of an action</p><p>How much better or worse the action is than what the policy gets on average in that state. It is the action's value minus the state's value.</p></div>
+</div>
+<div class="nav"><button class="next">Continue</button><span class="gate">Show all parts to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 4 of 9</span>Your turn: the right way</h3>
+<p>Now you try, with the same picture.</p>
+<div class="fig">
+<svg viewBox="0 0 370 235" role="img" aria-label="Same bar chart: left way 4.5, right way 8.1, average line at 6.3. The left way's gap of minus 1.8 is shown faintly.">
+<line class="axis" x1="30" y1="195" x2="272" y2="195"/>
+<rect class="bar" x="50" y="114" width="80" height="81"/><rect class="bar" x="190" y="49.2" width="80" height="145.8"/>
+<text class="lab" x="90" y="213">left way</text><text class="sub" x="90" y="229">worth 4.5</text>
+<text class="lab" x="230" y="213">right way</text><text class="sub" x="230" y="229">worth 8.1</text>
+<g class="faint"><rect class="gap bad" x="50" y="81.6" width="80" height="32.4"/><text class="gl" x="90" y="103">−1.8</text></g>
+<g class="part" id="v1-c2gap"><rect class="gap good" x="190" y="49.2" width="80" height="32.4"/><text class="gl" x="230" y="70">+1.8</text></g>
+<line class="avg" x1="30" y1="81.6" x2="272" y2="81.6"/><text class="ll" x="278" y="86">average 6.3</text>
+</svg>
+<div class="q need" data-why="8.1 − 6.3 = +1.8. The right way's bar ends 1.8 above the average line, now shown in green." data-unlock="#v1-c2gap">
+<p class="prompt">What is the advantage of going right?</p>
+<div class="opts"><button class="opt" data-hint="8.1 is what going right is worth on its own. The advantage compares it with the junction's average.">+8.1</button><button class="opt" data-ok>+1.8</button><button class="opt" data-hint="Look at the picture. Does the right way's bar end above or below the dashed line?">−1.8</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+</div>
+<div class="nav"><button class="next">Continue</button><span class="gate">Answer the question to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 5 of 9</span>What the sign tells you</h3>
+<p>Going right has a positive advantage, so it does better than the robot usually does here. Going left has a negative advantage, so it does worse than usual.</p>
+<div class="q need" data-why="A gap of 0 means the action's bar ends exactly on the average line. Taking it is no better and no worse than usual.">
+<p class="prompt">Suppose an action had an advantage of exactly 0. What would that mean?</p>
+<div class="opts"><button class="opt" data-hint="The advantage is a difference between two values, not a value itself. When is a difference 0?">The action earns nothing</button><button class="opt" data-ok>The action is exactly as good as the policy's average</button><button class="opt" data-hint="The advantage compares values. It does not count how often an action is picked. Picture a bar that ends exactly on the dashed line.">The policy never picks that action</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+<div class="nav"><button class="next">Continue</button><span class="gate">Answer the question to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 6 of 9</span>But why do we need this?</h3>
+<p>You might wonder why we compute advantages, since the policy already picks the actions. The reason is that they show how to improve the policy: make actions with a positive advantage more likely.</p>
+<p>Say the robot now goes right 75% of the time. The junction becomes worth 0.25 × 4.5 + 0.75 × 8.1 = 7.2, up from 6.3.</p>
+<p>Going right still has a positive advantage there, 8.1 − 7.2 = +0.9, so it is worth favouring even more.</p>
+<p>PPO, the algorithm you're working towards, improves its policy in exactly this way, using advantages.</p>
+<div class="nav"><button class="next">Continue</button><span class="gate off"></span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 7 of 9</span>Always go right</h3>
+<p>Now the robot always goes right. Click through to see how the advantages change.</p>
+<div class="reveal need" data-parts="3">
+<div class="fig">
+<svg viewBox="0 0 370 235" role="img" aria-label="Bar chart for always going right. Old coin flip line at 6.3, new average line at 8.1. Going right ends exactly on the new line, advantage 0. Going left is 3.6 below it, advantage minus 3.6.">
+<line class="axis" x1="30" y1="195" x2="272" y2="195"/>
+<rect class="bar" x="50" y="114" width="80" height="81"/><rect class="bar" x="190" y="49.2" width="80" height="145.8"/>
+<text class="lab" x="90" y="213">left way</text><text class="sub" x="90" y="229">worth 4.5</text>
+<text class="lab" x="230" y="213">right way</text><text class="sub" x="230" y="229">worth 8.1</text>
+<line class="old" x1="30" y1="81.6" x2="272" y2="81.6"/><text class="ll2" x="278" y="86">coin flip 6.3</text>
+<g class="part" data-part="3"><rect class="gap bad" x="50" y="49.2" width="80" height="64.8"/><text class="gl" x="90" y="72">−3.6</text></g>
+<g class="part" data-part="1"><line class="avg" x1="30" y1="49.2" x2="272" y2="49.2"/><text class="ll" x="278" y="53">average 8.1</text></g>
+<g class="part" data-part="2"><circle class="zero" cx="230" cy="49.2" r="6"/><text class="gl" x="230" y="37">advantage 0</text></g>
+</svg>
+<ol class="caps">
+<li class="part" data-part="1">The average rises to 8.1, because the robot now always earns what going right earns.</li>
+<li class="part" data-part="2">Going right ends exactly on the line: 8.1 − 8.1 = 0.</li>
+<li class="part" data-part="3">Going left falls further behind: 4.5 − 8.1 = −3.6.</li>
+</ol>
+</div>
+<button class="more">Show next part (1 of 3)</button>
+</div>
+<p class="after" hidden>This is the pattern whenever a policy always picks the best action. The best action's advantage is 0, and every other action's advantage is negative. No action beats the average, so there is nothing left to favour.</p>
+<div class="nav"><button class="next">Continue</button><span class="gate">Show all parts to continue</span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 8 of 9</span>The formula</h3>
+<p>Now that the idea is clear, here it is in the notation you'll meet in papers and code.</p>
+<div class="formula">
+<span class="f">A<sup>π</sup>(s, a) = Q<sup>π</sup>(s, a) − V<sup>π</sup>(s)</span>
+<dl class="legend">
+<dt>A<sup>π</sup>(s, a)</dt><dd>the advantage of action a in state s. Going left at the junction: −1.8.</dd>
+<dt>Q<sup>π</sup>(s, a)</dt><dd>the action value: the return expected from taking a in s, then following π. Going left: 4.5.</dd>
+<dt>V<sup>π</sup>(s)</dt><dd>the state value: the return expected from s when following π. The junction: 6.3.</dd>
+<dt>π, s, a</dt><dd>the policy (the coin flip), the state (the junction) and the action (going left).</dd>
+</dl>
+</div>
+<div class="nav"><button class="next">Continue</button><span class="gate off"></span></div>
+</div>
+
+<div class="step">
+<h3 tabindex="-1"><span class="kick">Step 9 of 9</span>Final check: the kitchen junction</h3>
+<p>A second junction sits near the kitchen. Going up is worth 5 and going down is worth 3. The robot goes up 75% of the time, so this junction is worth 4.5.</p>
+<div class="fig">
+<svg viewBox="0 0 370 235" role="img" aria-label="Bar chart for the kitchen junction. Going up 5, going down 3, dashed average line at 4.5.">
+<line class="axis" x1="30" y1="195" x2="272" y2="195"/>
+<rect class="bar" x="50" y="105" width="80" height="90"/><rect class="bar" x="190" y="141" width="80" height="54"/>
+<text class="lab" x="90" y="213">going up</text><text class="sub" x="90" y="229">worth 5</text>
+<text class="lab" x="230" y="213">going down</text><text class="sub" x="230" y="229">worth 3</text>
+<line class="avg" x1="30" y1="114" x2="272" y2="114"/><text class="ll" x="278" y="118">average 4.5</text>
+</svg>
+<div class="q need" data-why="Going up's advantage is 5 − 4.5 = +0.5, still positive. Favouring it more raises the junction towards 5, where going up's advantage would be 0." data-unlock="#v1-wrap">
+<p class="prompt">What do the advantages tell the robot to do here?</p>
+<div class="opts"><button class="opt" data-ok>Go up even more often</button><button class="opt" data-hint="Work out going up's advantage: 5 compared with the average of 4.5. Is it still above the line?">Change nothing, since it already favours going up</button><button class="opt" data-hint="Going down's advantage is 3 − 4.5 = −1.5. What does a negative advantage say about an action?">Go down more often</button></div>
+<p class="fb" aria-live="polite"></p><button class="show">Show the answer</button>
+</div>
+</div>
+<div class="wrap" id="v1-wrap" hidden>
+<p><strong>In three lines</strong></p>
+<ul>
+<li>The advantage is an action's value minus the state's value.</li>
+<li>Positive means better than the policy's average, negative means worse, and zero means just as good.</li>
+<li>Making positive-advantage actions more likely improves the policy, until the best action's advantage is 0.</li>
+</ul>
+</div>
+</div>
+
+<script>
+(function(){
+var root=(document.currentScript&&document.currentScript.closest('[data-variant="V1"]'))||document.querySelector('[data-variant="V1"]');
+if(!root)return;
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var each=function(list,fn){Array.prototype.forEach.call(list,fn);};
+var steps=Array.prototype.slice.call(root.querySelectorAll('.step'));
+steps.forEach(function(s,i){if(i)s.hidden=true;});
+steps[0].classList.add('new');
+function complete(s){return Array.prototype.every.call(s.querySelectorAll('.need'),function(e){return e.dataset.done==='1';});}
+function refresh(s){var b=s.querySelector('.next');var ok=complete(s);if(b){b.disabled=!ok;var g=s.querySelector('.gate');if(g)g.classList.toggle('off',ok);}return ok;}
+function settle(s,fallback){var b=s.querySelector('.next');if(refresh(s)&&b){b.focus();return;}if(fallback)fallback.focus();}
+function unlock(sel){if(!sel)return;each(root.querySelectorAll(sel),function(e){e.hidden=false;e.classList.add('on');});}
+each(root.querySelectorAll('.q'),function(q){
+var opts=q.querySelectorAll('.opt'),fb=q.querySelector('.fb'),show=q.querySelector('.show'),step=q.closest('.step');
+fb.setAttribute('tabindex','-1');
+function finish(shown){
+if(q.dataset.done)return;q.dataset.done='1';
+each(opts,function(o){o.setAttribute('aria-disabled','true');if(o.hasAttribute('data-ok'))o.classList.add('right');});
+fb.className='fb ok';fb.textContent=(shown?'Here it is, now marked. ':'Right. ')+q.dataset.why;
+show.classList.remove('on');unlock(q.dataset.unlock);settle(step,shown?fb:null);
+}
+each(opts,function(o){o.addEventListener('click',function(){
+if(q.dataset.done)return;
+if(o.hasAttribute('data-ok')){finish(false);}
+else{o.classList.add('tried');fb.className='fb no';fb.textContent='Not quite. '+o.dataset.hint;show.classList.add('on');}
+});});
+show.addEventListener('click',function(){finish(true);});
+});
+each(root.querySelectorAll('.reveal'),function(r){
+var n=+r.dataset.parts,k=0,btn=r.querySelector('.more'),step=r.closest('.step');
+btn.addEventListener('click',function(){
+if(k>=n)return;k++;
+each(r.querySelectorAll('[data-part="'+k+'"]'),function(e){e.classList.add('on');});
+if(k<n){btn.textContent='Show next part ('+(k+1)+' of '+n+')';}
+else{btn.textContent='All parts shown';btn.disabled=true;r.dataset.done='1';each(step.querySelectorAll('.after'),function(e){e.hidden=false;});settle(step,null);}
+});
+});
+steps.forEach(function(s,i){
+var b=s.querySelector('.next');if(!b)return;refresh(s);
+b.addEventListener('click',function(){
+var nx=steps[i+1];if(!nx||b.disabled)return;
+s.querySelector('.nav').hidden=true;s.classList.remove('new');
+nx.hidden=false;nx.classList.add('new');refresh(nx);
+var h=nx.querySelector('h3');
+try{h.focus({preventScroll:true});}catch(e){h.focus();}
+nx.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+});
+});
+})();
+</script>
+</section>
+</div><label class="note" for="note-B"><span>Where did Version B lose or confuse you? <em>optional</em></span><textarea id="note-B" rows="2" data-note="B" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-C" data-letter="C" hidden><header class="lesson-head"><span class="lesson-tag">Version C</span></header><div class="lesson-body"><section class="variant" data-variant="V4">
+  <style>
+    [data-variant="V4"] {
+      box-sizing: border-box;
+      max-inline-size: 42rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 4vw, 2rem);
+      color: var(--fg);
+      background: var(--bg);
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    [data-variant="V4"] *,
+    [data-variant="V4"] *::before,
+    [data-variant="V4"] *::after { box-sizing: inherit; }
+    [data-variant="V4"] [hidden] { display: none; }
+    [data-variant="V4"] [data-concealed] { visibility: hidden; }
+    [data-variant="V4"] h2 {
+      margin: .2rem 0 .65rem;
+      font-size: clamp(1.35rem, 4vw, 1.8rem);
+      line-height: 1.2;
+    }
+    [data-variant="V4"] p { margin: 0 0 .75rem; }
+    [data-variant="V4"] [data-progress] {
+      margin: 0 0 .45rem;
+      color: var(--muted);
+      font-size: .875rem;
+    }
+    [data-variant="V4"] fieldset {
+      min-inline-size: 0;
+      margin: .9rem 0 0;
+      padding: 0;
+      border: 0;
+    }
+    [data-variant="V4"] legend {
+      margin-block-end: .5rem;
+      padding: 0;
+      font-weight: 650;
+    }
+    [data-variant="V4"] .choices { display: grid; gap: .4rem; }
+    [data-variant="V4"] button {
+      min-block-size: 2.75rem;
+      padding: .5rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: .55rem;
+      color: var(--fg);
+      background: var(--panel);
+      font: inherit;
+      cursor: pointer;
+    }
+    [data-variant="V4"] button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [data-variant="V4"] button:disabled,
+    [data-variant="V4"] button[aria-disabled="true"] { cursor: default; }
+    [data-variant="V4"] button:disabled { color: var(--muted); }
+    [data-variant="V4"] button[data-answer] { text-align: start; }
+    [data-variant="V4"] button[data-pick="wrong"] { border-color: var(--bad); }
+    [data-variant="V4"] button[data-pick="right"] {
+      border-color: var(--good);
+      background: color-mix(in srgb, var(--good) 12%, var(--panel));
+    }
+    [data-variant="V4"] .feedback {
+      display: grid;
+      align-items: start;
+      margin-block-start: .65rem;
+    }
+    [data-variant="V4"] .feedback > * {
+      grid-area: 1 / 1;
+      margin: 0;
+      padding: .65rem .8rem;
+      border-inline-start: .2rem solid var(--good);
+      background: var(--panel);
+    }
+    [data-variant="V4"] .feedback > [data-hint] { border-color: var(--bad); }
+    [data-variant="V4"] .feedback p:last-child { margin-block-end: 0; }
+    [data-variant="V4"] .feedback > .definition {
+      border: 1px solid var(--accent);
+      border-radius: .55rem;
+    }
+    [data-variant="V4"] mark {
+      padding: .05em .22em;
+      border-radius: .18em;
+      color: var(--fg);
+      background: color-mix(in srgb, var(--accent) 24%, var(--panel));
+      font-weight: 700;
+    }
+    [data-variant="V4"] .minor {
+      margin-block-start: .2rem;
+      padding-inline: .35rem;
+      border-color: transparent;
+      background: transparent;
+      font-size: .875rem;
+      text-decoration: underline;
+      text-underline-offset: .18em;
+    }
+    [data-variant="V4"] .minor[aria-disabled="true"] {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    [data-variant="V4"] figure {
+      max-inline-size: 25rem;
+      margin: .55rem 0 .9rem;
+      padding: .45rem .65rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--panel);
+    }
+    [data-variant="V4"] figure svg { display: block; inline-size: 100%; }
+    [data-variant="V4"] figure text {
+      fill: var(--fg);
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+    }
+    [data-variant="V4"] .bar { fill: var(--muted); }
+    [data-variant="V4"] .segment { fill: var(--accent); }
+    [data-variant="V4"] .average {
+      stroke: var(--accent);
+      stroke-width: 2;
+      stroke-dasharray: 4 3;
+    }
+    [data-variant="V4"] .measure {
+      fill: none;
+      stroke: var(--fg);
+      stroke-width: 1.5;
+    }
+    [data-variant="V4"] .route {
+      fill: none;
+      stroke: var(--accent);
+      stroke-linecap: round;
+      stroke-width: 4;
+    }
+    [data-variant="V4"] .unused {
+      stroke: var(--muted);
+      stroke-dasharray: 4 4;
+      stroke-width: 2;
+    }
+    [data-variant="V4"] .formula {
+      margin: .75rem 0;
+      padding: .9rem;
+      border: 1px solid var(--accent);
+      border-radius: .65rem;
+      background: var(--panel);
+    }
+    [data-variant="V4"] .equation {
+      margin-block-end: .75rem;
+      font-size: clamp(1.12rem, 4vw, 1.75rem);
+      font-weight: 700;
+    }
+    [data-variant="V4"] .equation span { display: inline-block; }
+    [data-variant="V4"] dl {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: .3rem .8rem;
+      margin: 0;
+    }
+    [data-variant="V4"] dt { font-weight: 650; }
+    [data-variant="V4"] dd { margin: 0; }
+    [data-variant="V4"] .lesson-nav {
+      display: flex;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-block-start: .9rem;
+      padding-block-start: .75rem;
+      border-block-start: 1px solid var(--line);
+    }
+    [data-variant="V4"] [data-next]:not(:disabled):not([aria-disabled="true"]) {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 16%, var(--panel));
+    }
+    [data-variant="V4"] .visually-hidden {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+
+  <p data-progress>Step 1 of 7</p>
+
+  <div data-step>
+    <h2 tabindex="-1">Back at the junction</h2>
+    <p>The robot vacuum is back at the junction. The left way is worth 4.5 and the right way is worth 8.1. It flips a coin to choose.</p>
+    <fieldset>
+      <legend>What is the value of the junction under this policy?</legend>
+      <div class="choices">
+        <button type="button" data-answer>4.5</button>
+        <button type="button" data-answer="right">6.3</button>
+        <button type="button" data-answer>8.1</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. Give each way equal weight when you work out the average.</p>
+      <p data-result data-concealed>The junction is worth 6.3 because both ways are equally likely. The values 4.5 and 8.1 are for taking each way.</p>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Compare each way with the average</h2>
+    <p>As you reveal both ways, look for where their equally weighted average lands.</p>
+    <figure>
+      <svg viewBox="0 0 350 98" role="img" aria-label="The left way is worth 4.5.">
+        <text x="5" y="46">Left way</text>
+        <rect class="bar" x="90" y="33" width="112.5" height="16" rx="3"></rect>
+        <text x="210" y="46">4.5</text>
+        <g data-piece data-concealed data-description="The right way is worth 8.1. Its bar reaches farther than the left way’s bar.">
+          <text x="5" y="80">Right way</text>
+          <rect class="bar" x="90" y="67" width="202.5" height="16" rx="3"></rect>
+          <text x="300" y="80">8.1</text>
+        </g>
+        <g data-piece data-concealed data-description="The coin-flip average is 6.3. Its line falls halfway between the ends of the two bars.">
+          <line class="average" x1="247.5" y1="24" x2="247.5" y2="94"></line>
+          <text x="247.5" y="17" text-anchor="middle">Coin-flip average 6.3</text>
+        </g>
+      </svg>
+      <button class="minor" type="button" data-reveal>Show the right way</button>
+    </figure>
+    <fieldset>
+      <legend>Which way is better than the coin-flip average?</legend>
+      <div class="choices">
+        <button type="button" data-answer>Left way</button>
+        <button type="button" data-answer="right">Right way</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. Compare the end of each bar with the average line.</p>
+      <p data-result data-concealed>The right way is worth 8.1, above the average of 6.3. The robot can improve its policy by choosing that way more often.</p>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Measure the gap</h2>
+    <p>Look at the marked gap between the coin-flip average and the end of the right way’s bar.</p>
+    <figure>
+      <svg viewBox="0 0 350 96" role="img" aria-label="On the right way’s bar, the gap runs from the coin-flip average of 6.3 to the action value of 8.1.">
+        <text x="5" y="49">Right way</text>
+        <rect class="bar" x="90" y="36" width="157.5" height="16" rx="3"></rect>
+        <rect class="segment" x="247.5" y="36" width="45" height="16"></rect>
+        <line class="average" x1="247.5" y1="24" x2="247.5" y2="62"></line>
+        <text x="247.5" y="17" text-anchor="middle">Coin-flip average 6.3</text>
+        <text x="300" y="49">8.1</text>
+        <path class="measure" d="M247.5 63 v6 h45 v-6"></path>
+        <text x="270" y="89" text-anchor="middle">Gap</text>
+      </svg>
+    </figure>
+    <fieldset>
+      <legend>How much better than the average is the right way?</legend>
+      <div class="choices">
+        <button type="button" data-answer>+0.9</button>
+        <button type="button" data-answer="right">+1.8</button>
+        <button type="button" data-answer>+8.1</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. Subtract the value at the average line from the value at the end of the bar.</p>
+      <div class="definition" data-result data-concealed>
+        <p>An action’s <mark>advantage</mark> is how much better or worse it is than the policy’s average in that state.</p>
+        <p>The right way’s advantage is 8.1 − 6.3 = +1.8. The positive sign means it’s better than usual at this junction.</p>
+      </div>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Read a negative advantage</h2>
+    <p>Under the same coin-flip policy, the left way’s advantage is 4.5 − 6.3 = −1.8.</p>
+    <fieldset>
+      <legend>What does the minus sign tell you about the left way?</legend>
+      <div class="choices">
+        <button type="button" data-answer>Its expected return is negative.</button>
+        <button type="button" data-answer>It is as good as the policy’s average.</button>
+        <button type="button" data-answer="right">It is worse than the policy’s average.</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. The minus sign comes from comparing 4.5 with the policy’s average.</p>
+      <p data-result data-concealed>A negative advantage means the action is worse than usual under this policy. The left way’s expected return is still 4.5.</p>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Always take the best way</h2>
+    <p>Now the robot always goes right. Follow the solid route to see which choice goes into the average.</p>
+    <figure>
+      <svg viewBox="0 0 350 84" role="img" aria-label="The solid route goes from the junction to the right way. The dashed left way is available but the policy never takes it.">
+        <text x="8" y="47">Junction</text>
+        <path class="route unused" d="M85 42 H135 Q153 42 165 27 L175 18 H214"></path>
+        <path class="route" d="M85 42 H135 Q153 42 165 57 L175 66 H214"></path>
+        <text x="226" y="23">Left way</text>
+        <text x="226" y="71">Right way</text>
+      </svg>
+    </figure>
+    <fieldset>
+      <legend>What are the signs of the advantages now?</legend>
+      <div class="choices">
+        <button type="button" data-answer>Right is positive. Left is negative.</button>
+        <button type="button" data-answer="right">Right is zero. Left is negative.</button>
+        <button type="button" data-answer>Both are zero.</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. Work out the new average using only the way the robot actually takes.</p>
+      <p data-result data-concealed>The right way sets the average at 8.1, so it is exactly as good as usual and has zero advantage. Every action worth less has a negative advantage, like the left way at 4.5 − 8.1 = −3.6.</p>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Write the rule</h2>
+    <p>You’ve been finding the gap by subtracting the policy’s average from the action’s value.</p>
+    <div class="formula">
+      <p class="equation"><span>A<sub>π</sub>(s, a) =</span> <span>Q<sub>π</sub>(s, a) − V<sub>π</sub>(s)</span></p>
+      <dl>
+        <dt>A<sub>π</sub>(s, a)</dt><dd>The advantage of taking action a in state s under policy π</dd>
+        <dt>Q<sub>π</sub>(s, a)</dt><dd>The expected return after taking a in s, then following π</dd>
+        <dt>V<sub>π</sub>(s)</dt><dd>The expected return from s when following π</dd>
+        <dt>π</dt><dd>The policy, which sets how often each action is chosen</dd>
+        <dt>s</dt><dd>The state, here the junction</dd>
+        <dt>a</dt><dd>The action, here the way the robot takes</dd>
+      </dl>
+    </div>
+    <p>The policy’s current average helps you see where it can improve. Make actions with positive advantage more likely. PPO uses advantages to guide that change.</p>
+  </div>
+
+  <div data-step hidden>
+    <h2 tabindex="-1">Try the kitchen junction</h2>
+    <p>At the kitchen junction, going up is worth 5 and going down is worth 3. With a coin flip, the average is 4, so up has an advantage of +1 and down has an advantage of −1.</p>
+    <fieldset>
+      <legend>If the robot goes up 75% of the time, how will the advantages change?</legend>
+      <div class="choices">
+        <button type="button" data-answer>Up gets more positive. Down gets less negative.</button>
+        <button type="button" data-answer>Both stay the same.</button>
+        <button type="button" data-answer="right">Up gets less positive. Down gets more negative.</button>
+      </div>
+    </fieldset>
+    <div class="feedback">
+      <p data-hint data-concealed>Try again. Think about how putting more weight on one way changes the average. Then compare each way with that new average.</p>
+      <p data-result data-concealed>Choosing up more often raises the average from 4 to 4.5 while both action values stay fixed. Up’s advantage shrinks to +0.5 and down’s drops to −1.5.</p>
+    </div>
+    <button class="minor" type="button" data-show data-concealed>Show the answer</button>
+  </div>
+
+  <div class="lesson-nav" role="group" aria-label="Lesson navigation">
+    <button type="button" data-back disabled>Back</button>
+    <button type="button" data-next disabled>Continue</button>
+  </div>
+  <div class="visually-hidden" data-status role="status" aria-atomic="true"></div>
+
+  <script>
+    (() => {
+      const section = document.currentScript.closest('[data-variant="V4"]');
+      const steps = Array.from(section.querySelectorAll('[data-step]'));
+      const progress = section.querySelector('[data-progress]');
+      const back = section.querySelector('[data-back]');
+      const next = section.querySelector('[data-next]');
+      const status = section.querySelector('[data-status]');
+      let index = 0;
+      let finished = false;
+
+      function show(element, visible) {
+        element.toggleAttribute('data-concealed', !visible);
+      }
+
+      function updateNavigation() {
+        const step = steps[index];
+        const last = index === steps.length - 1;
+        const complete = last && finished;
+        progress.textContent = `Step ${index + 1} of ${steps.length}`;
+        back.disabled = index === 0;
+        next.disabled = Boolean(step.querySelector('[data-answer]') && !step.hasAttribute('data-solved'));
+        next.textContent = complete ? 'Lesson complete' : last ? 'Finish' : 'Continue';
+        next.setAttribute('aria-disabled', String(complete || next.disabled));
+      }
+
+      function moveTo(target) {
+        steps[index].hidden = true;
+        index = target;
+        steps[index].hidden = false;
+        status.textContent = '';
+        updateNavigation();
+        steps[index].querySelector('h2').focus();
+      }
+
+      function resolve(step, requested) {
+        step.setAttribute('data-solved', '');
+        const correct = step.querySelector('[data-answer="right"]');
+        const result = step.querySelector('[data-result]');
+
+        for (const choice of step.querySelectorAll('[data-answer]')) {
+          choice.removeAttribute('data-pick');
+          choice.setAttribute('aria-disabled', 'true');
+        }
+        correct.dataset.pick = 'right';
+        show(step.querySelector('[data-hint]'), false);
+        show(step.querySelector('[data-show]'), false);
+        show(result, true);
+        updateNavigation();
+        if (requested) next.focus({ preventScroll: true });
+
+        const explanation = result.textContent.trim().replace(/\s+/g, ' ');
+        status.textContent = requested
+          ? `${correct.textContent.trim()}. ${explanation}`
+          : `Correct. ${explanation}`;
+      }
+
+      section.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (!button || button.closest('[data-variant="V4"]') !== section ||
+            button.disabled || button.getAttribute('aria-disabled') === 'true') return;
+
+        if (button === back) {
+          moveTo(index - 1);
+          return;
+        }
+        if (button === next) {
+          if (index < steps.length - 1) {
+            moveTo(index + 1);
+          } else {
+            finished = true;
+            updateNavigation();
+            status.textContent = 'Lesson complete.';
+          }
+          return;
+        }
+
+        const step = steps[index];
+        if (!step.contains(button)) return;
+
+        if (button.hasAttribute('data-reveal')) {
+          const figure = button.closest('figure');
+          const piece = figure.querySelector('[data-piece][data-concealed]');
+          if (!piece) return;
+          show(piece, true);
+          const picture = figure.querySelector('svg');
+          picture.setAttribute('aria-label', `${picture.getAttribute('aria-label')} ${piece.dataset.description}`);
+          status.textContent = piece.dataset.description;
+
+          if (figure.querySelector('[data-piece][data-concealed]')) {
+            button.textContent = 'Show the average';
+          } else {
+            button.textContent = 'Picture complete';
+            button.setAttribute('aria-disabled', 'true');
+          }
+          return;
+        }
+
+        if (step.hasAttribute('data-solved')) return;
+        if (button.hasAttribute('data-show') && !button.hasAttribute('data-concealed')) {
+          resolve(step, true);
+          return;
+        }
+        if (!button.hasAttribute('data-answer')) return;
+        if (button.dataset.answer === 'right') {
+          resolve(step, false);
+          return;
+        }
+
+        step.querySelector('[data-pick="wrong"]')?.removeAttribute('data-pick');
+        button.dataset.pick = 'wrong';
+        const hint = step.querySelector('[data-hint]');
+        show(hint, true);
+        show(step.querySelector('[data-show]'), true);
+        status.textContent = hint.textContent.trim();
+      });
+
+      updateNavigation();
+    })();
+  </script>
+</section>
+</div><label class="note" for="note-C"><span>Where did Version C lose or confuse you? <em>optional</em></span><textarea id="note-C" rows="2" data-note="C" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-D" data-letter="D" hidden><header class="lesson-head"><span class="lesson-tag">Version D</span></header><div class="lesson-body"><section class="variant" data-variant="V2">
+<style>
+[data-variant="V2"]{color:var(--fg);background:var(--bg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:720px;margin:0 auto;padding:18px 14px 36px}
+[data-variant="V2"] *{box-sizing:border-box}
+[data-variant="V2"] [hidden]{display:none !important}
+[data-variant="V2"] .v2-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+[data-variant="V2"] .v2-title{margin:0;font-size:1.5rem}
+[data-variant="V2"] .v2-prog{color:var(--muted);font-size:.9rem;white-space:nowrap}
+[data-variant="V2"] .v2-step{margin:0 0 18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);outline:none}
+[data-variant="V2"] .v2-step.v2-new{animation:v2in .45s ease-out}
+@keyframes v2in{from{opacity:0}to{opacity:1}}
+[data-variant="V2"] .v2-step h3{margin:0 0 8px;font-size:1.1rem}
+[data-variant="V2"] .v2-step p{margin:0 0 10px}
+[data-variant="V2"] .v2-term{background:color-mix(in srgb,var(--accent) 28%,transparent);border-bottom:2px solid var(--accent);border-radius:3px;padding:0 .2em;font-weight:700}
+[data-variant="V2"] .v2-pic{display:block;width:100%;height:auto;margin:8px 0 12px;border:2px solid var(--fg);border-radius:12px;background:var(--bg)}
+[data-variant="V2"] .v2-def{margin:10px 0;padding:12px 14px;border:2px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+[data-variant="V2"] .v2-def p{margin:0}
+[data-variant="V2"] button{font:inherit;cursor:pointer;color:var(--fg);background:var(--bg);border:2px solid var(--fg);border-radius:10px;padding:8px 14px;min-height:40px}
+[data-variant="V2"] button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 18%,var(--bg))}
+[data-variant="V2"] button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[data-variant="V2"] .v2-next,[data-variant="V2"] .v2-rbtn{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+[data-variant="V2"] .v2-next:hover,[data-variant="V2"] .v2-rbtn:hover{background:color-mix(in srgb,var(--accent) 80%,var(--fg)) !important}
+[data-variant="V2"] .v2-show{font-size:.9rem;padding:4px 10px;min-height:32px;color:var(--muted);border-color:var(--line)}
+[data-variant="V2"] .v2-opts{display:grid;gap:8px;margin:8px 0}
+[data-variant="V2"] .v2-opt{text-align:left;width:100%}
+[data-variant="V2"] .v2-opt:disabled{color:var(--fg);cursor:default}
+[data-variant="V2"] .v2-opt.v2-wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg));opacity:.75}
+[data-variant="V2"] .v2-opt.v2-right{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--bg))}
+[data-variant="V2"] .v2-fb{color:var(--bad);margin:6px 0;min-height:1.5em}
+[data-variant="V2"] .v2-why{padding:10px 12px;border-left:4px solid var(--good);background:color-mix(in srgb,var(--good) 12%,var(--panel));border-radius:6px}
+[data-variant="V2"] .v2-qtext{font-weight:700}
+[data-variant="V2"] .v2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+[data-variant="V2"] .v2-two .v2-pic{margin:6px 0}
+@media (max-width:560px){[data-variant="V2"] .v2-two{grid-template-columns:1fr}}
+[data-variant="V2"] .v2-js .v2-part{opacity:0;visibility:hidden;transition:opacity .5s}
+[data-variant="V2"] .v2-js .v2-part.on{opacity:1;visibility:visible}
+[data-variant="V2"] .v2-line{margin:4px 0}
+[data-variant="V2"] .v2-fbox{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:center;gap:10px 14px;margin:12px 0;padding:20px 14px;border:3px solid var(--fg);border-radius:16px;background:var(--bg)}
+[data-variant="V2"] .v2-fpart{display:flex;flex-direction:column;align-items:center;max-width:170px;text-align:center}
+[data-variant="V2"] .v2-fsym{font:italic 700 clamp(1.5rem,5vw,2.1rem)/1.2 Georgia,"Times New Roman",serif;white-space:nowrap}
+[data-variant="V2"] .v2-fsym sub{font-size:.6em}
+[data-variant="V2"] .v2-fop{font:700 clamp(1.5rem,5vw,2.1rem)/1.2 Georgia,serif;color:var(--accent)}
+[data-variant="V2"] .v2-fcap{font-size:.9rem;color:var(--muted);margin-top:4px}
+[data-variant="V2"] .v2-sym{margin:8px 0 0;padding-left:20px}
+[data-variant="V2"] .v2-ln{fill:none;stroke:var(--fg);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+[data-variant="V2"] .v2-fp{fill:var(--panel)}
+[data-variant="V2"] .v2-bg{fill:var(--bg)}
+[data-variant="V2"] .v2-solid{fill:var(--fg)}
+[data-variant="V2"] .v2-t{fill:var(--fg);font:15px system-ui,sans-serif}
+[data-variant="V2"] .v2-tb{font-weight:700}
+[data-variant="V2"] .v2-tm{fill:var(--muted);font-size:12px}
+[data-variant="V2"] .v2-mid{text-anchor:middle}
+[data-variant="V2"] .v2-end{text-anchor:end}
+[data-variant="V2"] .v2-way{fill:none;stroke:var(--line);stroke-width:24;stroke-linecap:round;stroke-linejoin:round}
+[data-variant="V2"] .v2-avg{stroke:var(--accent);stroke-width:3;stroke-dasharray:8 6;fill:none}
+[data-variant="V2"] .v2-bar{fill:color-mix(in srgb,var(--muted) 30%,var(--panel));stroke:var(--fg);stroke-width:2.5}
+[data-variant="V2"] .v2-gbad{fill:color-mix(in srgb,var(--bad) 32%,var(--panel))}
+[data-variant="V2"] .v2-ggood{fill:color-mix(in srgb,var(--good) 32%,var(--panel))}
+[data-variant="V2"] .v2-pinbad{fill:var(--bad);stroke:var(--fg);stroke-width:2.5}
+[data-variant="V2"] .v2-pingood{fill:var(--good);stroke:var(--fg);stroke-width:2.5}
+[data-variant="V2"] .v2-bolt{fill:var(--accent);stroke:var(--fg);stroke-width:2;stroke-linejoin:round}
+[data-variant="V2"] .v2-arrbad{fill:none;stroke:var(--bad);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+[data-variant="V2"] .v2-arrgood{fill:none;stroke:var(--good);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){
+[data-variant="V2"] .v2-js .v2-part{transition:none}
+[data-variant="V2"] .v2-step.v2-new{animation:none}
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<symbol id="v2-robot" viewBox="0 0 60 50">
+<line class="v2-ln" x1="30" y1="12" x2="30" y2="5"/>
+<circle class="v2-ln v2-fp" cx="30" cy="4" r="3"/>
+<rect class="v2-ln v2-fp" x="5" y="12" width="50" height="28" rx="14"/>
+<circle class="v2-solid" cx="21" cy="25" r="3.5"/>
+<circle class="v2-solid" cx="39" cy="25" r="3.5"/>
+<path class="v2-ln" d="M25 33 q5 -3 10 0"/>
+<circle class="v2-ln v2-fp" cx="16" cy="43" r="5"/>
+<circle class="v2-ln v2-fp" cx="44" cy="43" r="5"/>
+</symbol>
+</svg>
+
+<div class="v2-head">
+<h2 class="v2-title">The robot's afternoon</h2>
+<span class="v2-prog" aria-live="polite"></span>
+</div>
+
+<!-- STEP 1 -->
+<div class="v2-step" tabindex="-1">
+<h3>Scene 1: The coin</h3>
+<svg class="v2-pic" viewBox="0 0 560 270" role="img" aria-label="A robot vacuum at a junction. The short left way ends at a door that is half open. The longer right way ends at a charger. The robot holds a coin.">
+<rect class="v2-bg" width="560" height="270"/>
+<path class="v2-way" d="M280 215 L215 150 L150 150"/>
+<path class="v2-way" d="M280 215 L345 150 L345 62 L465 62"/>
+<rect class="v2-ln v2-fp" x="122" y="116" width="10" height="68"/>
+<line class="v2-ln" x1="132" y1="184" x2="106" y2="164"/>
+<path class="v2-ln" d="M132 120 L132 184" style="stroke-dasharray:3 6"/>
+<text class="v2-t v2-tb" x="24" y="62">Left way</text>
+<text class="v2-t" x="24" y="80">short, but its door</text>
+<text class="v2-t" x="24" y="98">is open half the time</text>
+<rect class="v2-ln v2-fp" x="470" y="38" width="48" height="48" rx="8"/>
+<path class="v2-bolt" d="M496 45 L483 65 H493 L489 79 L506 57 H496 Z"/>
+<text class="v2-t v2-tb" x="368" y="100">Right way</text>
+<text class="v2-t" x="368" y="118">longer, always open</text>
+<use href="#v2-robot" x="250" y="190" width="60" height="50"/>
+<rect class="v2-ln v2-fp" x="20" y="205" width="170" height="50" rx="12"/>
+<path class="v2-ln v2-fp" d="M190 220 L246 226 L190 238"/>
+<text class="v2-t" x="32" y="226">Low battery!</text>
+<text class="v2-t" x="32" y="244">Left or right?</text>
+<circle class="v2-ln v2-fp" cx="350" cy="236" r="15"/>
+<text class="v2-t v2-mid" x="350" y="241">↔</text>
+</svg>
+<p>A robot vacuum with a low battery stands at a junction and flips a coin to choose a way. Left is short, but its door is open half the time. Right is longer and always open, and the charger is there. Last time we found that left is worth 4.5, right is worth 8.1, and the junction is worth 6.3 under the coin. Could the robot beat the coin?</p>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 2 -->
+<div class="v2-step" tabindex="-1" data-reveal>
+<h3>Scene 2: Comparing with the average</h3>
+<p>The robot compares each way with the junction's average. Watch how far each way sits from the dashed line.</p>
+<svg class="v2-pic" viewBox="0 0 560 255" role="img" aria-label="Bars for the left way at 4.5 and the right way at 8.1, with a dashed line at the coin average of 6.3. The left bar falls 1.8 short of the line and the right bar rises 1.8 above it.">
+<rect class="v2-bg" width="560" height="255"/>
+<line class="v2-ln" x1="40" y1="215" x2="520" y2="215"/>
+<text class="v2-t v2-tb v2-mid" x="175" y="240">Left way</text>
+<text class="v2-t v2-tb v2-mid" x="385" y="240">Right way</text>
+<g class="v2-part" data-part="1">
+<line class="v2-avg" x1="40" y1="108" x2="520" y2="108"/>
+<text class="v2-t v2-tb" x="44" y="98">Average under the coin: 6.3</text>
+</g>
+<g class="v2-part" data-part="2">
+<rect class="v2-gbad" x="120" y="108" width="110" height="30.5"/>
+<rect class="v2-bar" x="120" y="138.5" width="110" height="76.5"/>
+<text class="v2-t v2-mid" x="175" y="128">1.8 below</text>
+<text class="v2-t v2-tb v2-mid" x="175" y="190">worth 4.5</text>
+</g>
+<g class="v2-part" data-part="3">
+<rect class="v2-bar" x="330" y="77.3" width="110" height="137.7"/>
+<rect class="v2-ggood" x="330" y="77.3" width="110" height="30.7"/>
+<text class="v2-t v2-mid" x="385" y="98">1.8 above</text>
+<text class="v2-t v2-tb v2-mid" x="385" y="190">worth 8.1</text>
+</g>
+</svg>
+<p class="v2-line" data-part="1" hidden>The dashed line is the junction's value under the coin: 6.3.</p>
+<p class="v2-line" data-part="2" hidden>Left is worth 4.5, which is 1.8 below the average.</p>
+<p class="v2-line" data-part="3" hidden>Right is worth 8.1, which is 1.8 above the average.</p>
+<button type="button" class="v2-rbtn" data-labels="Show the junction's average|Show the left way|Show the right way"></button>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 3 -->
+<div class="v2-step" tabindex="-1">
+<h3>Giving the gap a name</h3>
+<p>Each gap has a name: the <mark class="v2-term">advantage</mark> of an action.</p>
+<div class="v2-def"><p><b>Advantage:</b> how much better or worse an action is than what the policy does on average in that state. It is the action value minus the state value.</p></div>
+<svg class="v2-pic" viewBox="0 0 560 135" role="img" aria-label="A scale with zero in the middle. The left way sits at minus 1.8 on the worse side. The right way sits at plus 1.8 on the better side.">
+<rect class="v2-bg" width="560" height="135"/>
+<rect class="v2-gbad" x="40" y="50" width="240" height="40"/>
+<rect class="v2-ggood" x="280" y="50" width="240" height="40"/>
+<line class="v2-ln" x1="40" y1="70" x2="520" y2="70"/>
+<line class="v2-ln" x1="280" y1="42" x2="280" y2="98" style="stroke-width:4"/>
+<circle class="v2-pinbad" cx="172" cy="70" r="10"/>
+<circle class="v2-pingood" cx="388" cy="70" r="10"/>
+<text class="v2-t v2-tb v2-mid" x="172" y="36">Left way: −1.8</text>
+<text class="v2-t v2-tb v2-mid" x="388" y="36">Right way: +1.8</text>
+<text class="v2-t" x="48" y="118">worse than usual</text>
+<text class="v2-t v2-mid" x="280" y="118">0: same as usual</text>
+<text class="v2-t v2-end" x="512" y="118">better than usual</text>
+</svg>
+<p>Positive means better than usual, negative means worse, and zero means exactly as good as the policy's average.</p>
+<p>Left: 4.5 − 6.3 = −1.8. Right: 8.1 − 6.3 = +1.8.</p>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 4 -->
+<div class="v2-step" tabindex="-1">
+<h3>Scene 3: The decision</h3>
+<div class="v2-q">
+<p class="v2-qtext">Which way should the robot favour, and why?</p>
+<div class="v2-opts">
+<button type="button" class="v2-opt" data-correct="1">The right way, because its advantage is positive.</button>
+<button type="button" class="v2-opt" data-hint="Shorter is not the test. Look at the sign of each advantage.">The left way, because it is shorter.</button>
+<button type="button" class="v2-opt" data-hint="One way beats the coin's average. Could choosing it more often help?">Neither, because a fair coin is already the best it can do.</button>
+</div>
+<p class="v2-fb" aria-live="polite"></p>
+<button type="button" class="v2-show" hidden>Show the answer</button>
+<p class="v2-why" hidden>Yes. The right way beats the coin's average by 1.8, so choosing it more often helps.</p>
+</div>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 5 -->
+<div class="v2-step" tabindex="-1">
+<h3>Why this helps</h3>
+<svg class="v2-pic" viewBox="0 0 560 140" role="img" aria-label="Two comic cards. The left way, advantage minus 1.8, has a down arrow: pick it less often. The right way, advantage plus 1.8, has an up arrow: pick it more often.">
+<rect class="v2-bg" width="560" height="140"/>
+<rect class="v2-ln v2-fp" x="30" y="12" width="240" height="116" rx="14"/>
+<rect class="v2-ln v2-fp" x="290" y="12" width="240" height="116" rx="14"/>
+<text class="v2-t v2-tb v2-mid" x="150" y="40">Left way: −1.8</text>
+<path class="v2-arrbad" d="M150 54 L150 88 M135 74 L150 90 L165 74"/>
+<text class="v2-t v2-mid" x="150" y="116">pick it less often</text>
+<text class="v2-t v2-tb v2-mid" x="410" y="40">Right way: +1.8</text>
+<path class="v2-arrgood" d="M410 90 L410 56 M395 70 L410 54 L425 70"/>
+<text class="v2-t v2-mid" x="410" y="116">pick it more often</text>
+</svg>
+<p>Why bother, when the policy already picks the actions? Because the advantage shows how to improve it: make actions with a positive advantage more likely, and those with a negative advantage less likely. PPO, which you are heading toward, uses advantages exactly like this.</p>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 6 -->
+<div class="v2-step" tabindex="-1" data-reveal>
+<h3>Scene 4: A new habit</h3>
+<p>The robot drops the coin and always goes right.</p>
+<div class="v2-two">
+<svg class="v2-pic" viewBox="0 0 300 240" role="img" aria-label="With the coin: junction worth 6.3. The left way has advantage minus 1.8 and the right way plus 1.8.">
+<rect class="v2-bg" width="300" height="240"/>
+<text class="v2-t v2-tb v2-mid" x="150" y="24">With the coin: junction 6.3</text>
+<text class="v2-tm v2-mid" x="150" y="43">tinted part = advantage</text>
+<line class="v2-ln" x1="20" y1="205" x2="280" y2="205"/>
+<rect class="v2-gbad" x="45" y="110.5" width="80" height="27"/>
+<rect class="v2-bar" x="45" y="137.5" width="80" height="67.5"/>
+<rect class="v2-bar" x="175" y="83.5" width="80" height="121.5"/>
+<rect class="v2-ggood" x="175" y="83.5" width="80" height="27"/>
+<line class="v2-avg" x1="20" y1="110.5" x2="280" y2="110.5"/>
+<text class="v2-t v2-tb v2-mid" x="85" y="129">−1.8</text>
+<text class="v2-t v2-tb v2-mid" x="215" y="102">+1.8</text>
+<text class="v2-t v2-mid" x="85" y="175">4.5</text>
+<text class="v2-t v2-mid" x="215" y="175">8.1</text>
+<text class="v2-t v2-mid" x="85" y="226">Left way</text>
+<text class="v2-t v2-mid" x="215" y="226">Right way</text>
+</svg>
+<div class="v2-part" data-part="1">
+<svg class="v2-pic" viewBox="0 0 300 240" role="img" aria-label="Always right: junction worth 8.1. The left way has advantage minus 3.6 and the right way has advantage 0.">
+<rect class="v2-bg" width="300" height="240"/>
+<text class="v2-t v2-tb v2-mid" x="150" y="24">Always right: junction 8.1</text>
+<text class="v2-tm v2-mid" x="150" y="43">tinted part = advantage</text>
+<line class="v2-ln" x1="20" y1="205" x2="280" y2="205"/>
+<rect class="v2-gbad" x="45" y="83.5" width="80" height="54"/>
+<rect class="v2-bar" x="45" y="137.5" width="80" height="67.5"/>
+<rect class="v2-bar" x="175" y="83.5" width="80" height="121.5"/>
+<line class="v2-avg" x1="20" y1="83.5" x2="280" y2="83.5"/>
+<text class="v2-t v2-tb v2-mid" x="85" y="116">−3.6</text>
+<text class="v2-t v2-tb v2-mid" x="215" y="72">0</text>
+<text class="v2-t v2-mid" x="85" y="175">4.5</text>
+<text class="v2-t v2-mid" x="215" y="175">8.1</text>
+<text class="v2-t v2-mid" x="85" y="226">Left way</text>
+<text class="v2-t v2-mid" x="215" y="226">Right way</text>
+</svg>
+</div>
+</div>
+<p class="v2-line" data-part="1" hidden>Now the junction is worth 8.1, the same as going right. So going right has advantage 0, and going left has 4.5 − 8.1 = −3.6. Whenever a policy always picks the best action, that action's advantage is 0 and the others are negative.</p>
+<button type="button" class="v2-rbtn" data-labels="Switch to always going right"></button>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 7 -->
+<div class="v2-step" tabindex="-1">
+<h3>The formula</h3>
+<p>Here is the idea as a formula.</p>
+<div class="v2-fbox">
+<div class="v2-fpart"><span class="v2-fsym">A<sub>π</sub>(s, a)</span><span class="v2-fcap">advantage of action a in state s</span></div>
+<span class="v2-fop">=</span>
+<div class="v2-fpart"><span class="v2-fsym">Q<sub>π</sub>(s, a)</span><span class="v2-fcap">action value</span></div>
+<span class="v2-fop">−</span>
+<div class="v2-fpart"><span class="v2-fsym">V<sub>π</sub>(s)</span><span class="v2-fcap">state value</span></div>
+</div>
+<ul class="v2-sym">
+<li><b>s</b> is the state, here the junction.</li>
+<li><b>a</b> is the action, here the way the robot takes.</li>
+<li><b>π</b> is the policy, here the coin or the always-right habit.</li>
+</ul>
+<button type="button" class="v2-next">Continue</button>
+</div>
+
+<!-- STEP 8 -->
+<div class="v2-step" tabindex="-1">
+<h3>Final check: the kitchen junction</h3>
+<div class="v2-q">
+<p class="v2-qtext">A second junction near the kitchen has two ways: up is worth 5 and down is worth 3. Under a coin, the junction is worth 4. Which statement is right?</p>
+<div class="v2-opts">
+<button type="button" class="v2-opt" data-hint="5 is the action value. Subtract the junction's value first.">Up has advantage +5, so the robot should choose it more often.</button>
+<button type="button" class="v2-opt" data-correct="1">Up has advantage +1, so the robot should choose it more often.</button>
+<button type="button" class="v2-opt" data-hint="The coin picks them equally often, but their values differ. Compare each one with 4.">Both ways have advantage 0, because the coin treats them equally.</button>
+</div>
+<p class="v2-fb" aria-live="polite"></p>
+<button type="button" class="v2-show" hidden>Show the answer</button>
+<p class="v2-why" hidden>Yes. Up is worth 5 against an average of 4, so its advantage is +1, and down's is −1. Choosing up more often improves the policy.</p>
+</div>
+</div>
+
+<script>
+(function(){
+var cs=document.currentScript;
+var root=(cs&&cs.closest('[data-variant="V2"]'))||document.querySelector('[data-variant="V2"]');
+if(!root)return;
+root.classList.add('v2-js');
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var steps=[].slice.call(root.querySelectorAll('.v2-step'));
+var prog=root.querySelector('.v2-prog');
+var cur=0;
+function setProg(){prog.textContent='Step '+(cur+1)+' of '+steps.length;}
+function unlock(st){var b=st.querySelector('.v2-next');if(b)b.hidden=false;}
+steps.forEach(function(st,i){
+  if(i>0)st.hidden=true;
+  if(st.querySelector('.v2-q')||st.hasAttribute('data-reveal')){
+    var nb=st.querySelector('.v2-next');if(nb)nb.hidden=true;
+  }
+  var b=st.querySelector('.v2-next');
+  if(b){
+    b.addEventListener('click',function(){
+      b.hidden=true;
+      cur=i+1;
+      var n=steps[cur];
+      if(!n)return;
+      n.hidden=false;
+      n.classList.add('v2-new');
+      setProg();
+      n.focus({preventScroll:true});
+      n.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
+    });
+  }
+});
+setProg();
+[].slice.call(root.querySelectorAll('[data-reveal]')).forEach(function(box){
+  var btn=box.querySelector('.v2-rbtn');
+  var labels=btn.getAttribute('data-labels').split('|');
+  var n=0;
+  btn.textContent=labels[0];
+  btn.addEventListener('click',function(){
+    n++;
+    [].slice.call(box.querySelectorAll('[data-part="'+n+'"]')).forEach(function(el){
+      el.removeAttribute('hidden');
+      el.classList.add('on');
+    });
+    if(n<labels.length){btn.textContent=labels[n];}
+    else{btn.hidden=true;unlock(box);}
+  });
+});
+[].slice.call(root.querySelectorAll('.v2-q')).forEach(function(q){
+  var st=q.closest('.v2-step');
+  var opts=[].slice.call(q.querySelectorAll('.v2-opt'));
+  var fb=q.querySelector('.v2-fb');
+  var show=q.querySelector('.v2-show');
+  var why=q.querySelector('.v2-why');
+  var done=false;
+  function finish(ok){
+    done=true;
+    opts.forEach(function(o){o.disabled=true;});
+    ok.classList.remove('v2-wrong');
+    ok.classList.add('v2-right');
+    fb.textContent='';
+    show.hidden=true;
+    why.hidden=false;
+    unlock(st);
+  }
+  opts.forEach(function(o){
+    o.addEventListener('click',function(){
+      if(done)return;
+      if(o.hasAttribute('data-correct')){finish(o);}
+      else{
+        o.classList.add('v2-wrong');
+        o.disabled=true;
+        fb.textContent='Not quite. '+o.getAttribute('data-hint');
+        show.hidden=false;
+      }
+    });
+  });
+  show.addEventListener('click',function(){
+    if(!done)finish(q.querySelector('[data-correct]'));
+  });
+});
+})();
+</script>
+</section>
+</div><label class="note" for="note-D"><span>Where did Version D lose or confuse you? <em>optional</em></span><textarea id="note-D" rows="2" data-note="D" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article>
+  <div class="nav" id="lesson-nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next version</button></div>
+  <section class="decision" id="decision" hidden aria-labelledby="decide-title">
+    <h2 id="decide-title">Your picks</h2>
+    <div class="row"><span>Favourite</span><div class="picks" role="radiogroup" aria-label="Favourite"><label class="pick"><input type="radio" name="fav" value="A" id="fav-A"><span>A</span></label><label class="pick"><input type="radio" name="fav" value="B" id="fav-B"><span>B</span></label><label class="pick"><input type="radio" name="fav" value="C" id="fav-C"><span>C</span></label><label class="pick"><input type="radio" name="fav" value="D" id="fav-D"><span>D</span></label></div></div>
+    <div class="row"><span>Least favourite</span><div class="picks" role="radiogroup" aria-label="Least favourite"><label class="pick"><input type="radio" name="least" value="A" id="least-A"><span>A</span></label><label class="pick"><input type="radio" name="least" value="B" id="least-B"><span>B</span></label><label class="pick"><input type="radio" name="least" value="C" id="least-C"><span>C</span></label><label class="pick"><input type="radio" name="least" value="D" id="least-D"><span>D</span></label></div></div>
+    <div class="parts"><p class="parts-head">Best part of each kind <em>optional</em></p><div class="row"><span>Best start</span><div class="picks" role="radiogroup" aria-label="Best start"><label class="pick"><input type="radio" name="part-start" value="A" id="part-start-A"><span>A</span></label><label class="pick"><input type="radio" name="part-start" value="B" id="part-start-B"><span>B</span></label><label class="pick"><input type="radio" name="part-start" value="C" id="part-start-C"><span>C</span></label><label class="pick"><input type="radio" name="part-start" value="D" id="part-start-D"><span>D</span></label><label class="pick none"><input type="radio" name="part-start" value="" id="part-start-none"><span>none</span></label></div></div><div class="row"><span>Best picture</span><div class="picks" role="radiogroup" aria-label="Best picture"><label class="pick"><input type="radio" name="part-picture" value="A" id="part-picture-A"><span>A</span></label><label class="pick"><input type="radio" name="part-picture" value="B" id="part-picture-B"><span>B</span></label><label class="pick"><input type="radio" name="part-picture" value="C" id="part-picture-C"><span>C</span></label><label class="pick"><input type="radio" name="part-picture" value="D" id="part-picture-D"><span>D</span></label><label class="pick none"><input type="radio" name="part-picture" value="" id="part-picture-none"><span>none</span></label></div></div><div class="row"><span>Clearest text</span><div class="picks" role="radiogroup" aria-label="Clearest text"><label class="pick"><input type="radio" name="part-text" value="A" id="part-text-A"><span>A</span></label><label class="pick"><input type="radio" name="part-text" value="B" id="part-text-B"><span>B</span></label><label class="pick"><input type="radio" name="part-text" value="C" id="part-text-C"><span>C</span></label><label class="pick"><input type="radio" name="part-text" value="D" id="part-text-D"><span>D</span></label><label class="pick none"><input type="radio" name="part-text" value="" id="part-text-none"><span>none</span></label></div></div><div class="row"><span>Best check</span><div class="picks" role="radiogroup" aria-label="Best check"><label class="pick"><input type="radio" name="part-check" value="A" id="part-check-A"><span>A</span></label><label class="pick"><input type="radio" name="part-check" value="B" id="part-check-B"><span>B</span></label><label class="pick"><input type="radio" name="part-check" value="C" id="part-check-C"><span>C</span></label><label class="pick"><input type="radio" name="part-check" value="D" id="part-check-D"><span>D</span></label><label class="pick none"><input type="radio" name="part-check" value="" id="part-check-none"><span>none</span></label></div></div></div>
+    <label class="row" for="why"><span>Why, in one line</span><textarea id="why" class="why" rows="2" placeholder="What made the favourite work for you, and the other not?"></textarea></label>
+    <button type="button" class="save" id="save" disabled>Save my picks</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="copybox" id="copy-box" hidden><p>This copy of the page cannot save. Copy your picks and paste them into the chat with Claude.</p><textarea id="copy-text" rows="7" readonly></textarea><button type="button" class="save" id="copy-btn">Copy picks</button></div>
+    <div class="reveal" id="reveal" hidden><h2>Behind each version</h2><div class="reveal-table"><table><thead><tr><th>Version</th><th>Approach</th><th>Inspired by</th><th>Written by</th></tr></thead><tbody id="reveal-body"></tbody></table></div></div>
+  </section>
+</main>
+<script id="reveal-data" type="application/json">{"A": {"approach": "Problem first, with Kubo as a guide", "moves": "tune the policy with one slider, then name the gap you used", "inspired_by": "Productive failure (Kapur), Brilliant, Duolingo's mascot", "writer": "Gemini 4 Hydrogen via Antigravity"}, "B": {"approach": "Guided path", "moves": "recall, worked example, your turn, policy update, wrap-up", "inspired_by": "Worked examples and faded practice (Sweller, Renkl)", "writer": "Claude Opus 5.5 via Antigravity"}, "C": {"approach": "Micro-steps, learn by answering", "moves": "every step is a tiny question with feedback", "inspired_by": "Duolingo, retrieval practice", "writer": "GPT-6.2-Sol via Codex"}, "D": {"approach": "Short story with comic pictures", "moves": "the robot's afternoon in scenes, comic panels revealed on click", "inspired_by": "Round 3's favourite comic strip, round 2's favourite story", "writer": "Claude Sonnet 5.5 via Antigravity"}}</script>
+<script id="round-data" type="application/json">{"id": "r4", "concept": "The advantage"}</script>
+<script>
+(function () {
+  var REVEAL = JSON.parse(document.getElementById('reveal-data').textContent);
+  var ROUND = JSON.parse(document.getElementById('round-data').textContent);
+  var letters = Object.keys(REVEAL).sort();
+  var order = letters.concat(['decide']);
+  var current = letters[0];
+  var draftKey = 'taste-rounds-draft-' + ROUND.id;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var draft = {};
+  try { draft = JSON.parse(load(draftKey) || '{}') || {}; } catch (e) { draft = {}; }
+
+  function show(letter) {
+    current = letter;
+    letters.forEach(function (l) { document.getElementById('lesson-' + l).hidden = l !== letter; });
+    document.getElementById('decision').hidden = letter !== 'decide';
+    document.getElementById('lesson-nav').hidden = letter === 'decide';
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.letter === letter)); });
+    if (letter !== 'decide') { document.getElementById('tab-' + letter).classList.add('is-seen'); }
+    var i = order.indexOf(letter);
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').textContent = i === letters.length - 1 ? 'Decide' : 'Next version';
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.letter); }); });
+  document.getElementById('prev').addEventListener('click', function () { show(order[Math.max(0, order.indexOf(current) - 1)]); });
+  document.getElementById('next').addEventListener('click', function () { show(order[Math.min(order.length - 1, order.indexOf(current) + 1)]); });
+
+  document.querySelectorAll('[data-note]').forEach(function (ta) {
+    ta.value = (draft.notes && draft.notes[ta.dataset.note]) || '';
+    ta.addEventListener('input', function () { draft.notes = draft.notes || {}; draft.notes[ta.dataset.note] = ta.value; store(draftKey, JSON.stringify(draft)); });
+  });
+  var why = document.getElementById('why');
+  why.value = draft.why || '';
+  why.addEventListener('input', function () { draft.why = why.value; store(draftKey, JSON.stringify(draft)); refresh(); });
+
+  function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function refresh() {
+    var fav = picked('fav'), least = picked('least');
+    document.querySelectorAll('input[name="least"]').forEach(function (r) { r.disabled = r.value === fav; if (r.disabled && r.checked) r.checked = false; });
+    document.querySelectorAll('input[name="fav"]').forEach(function (r) { r.disabled = r.value === picked('least'); });
+    document.getElementById('save').disabled = !(fav && picked('least') && why.value.trim().length >= 3) || !backend;
+  }
+  document.querySelectorAll('.picks input').forEach(function (r) { r.addEventListener('change', function () { draft[r.name] = r.value; store(draftKey, JSON.stringify(draft)); refresh(); }); });
+  ['fav', 'least', 'part-start', 'part-picture', 'part-text', 'part-check'].forEach(function (n) { if (draft[n]) { var el = document.getElementById(n + '-' + draft[n]); if (el) el.checked = true; } });
+
+  function setStatus(msg, kind) { var s = document.getElementById('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function renderReveal(saved) {
+    var body = document.getElementById('reveal-body');
+    body.textContent = '';
+    letters.forEach(function (l) {
+      var r = REVEAL[l], tr = document.createElement('tr');
+      if (saved.favourite === l) tr.className = 'fav';
+      if (saved.least === l) tr.className = 'least';
+      [l + (saved.favourite === l ? ' (favourite)' : saved.least === l ? ' (least)' : ''), r.approach + ': ' + r.moves, r.inspired_by, r.writer].forEach(function (txt) {
+        var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('reveal').hidden = false;
+  }
+
+  var backend = null, docRef = null;
+  var apiUrl = '/api/picks/' + encodeURIComponent(ROUND.id);
+  var SAVED_MSG = 'Saved. You can change your picks and save again.';
+  var LOCAL_SAVED_MSG = 'Saved to the research folder, so Claude can read your picks now. You can change them and save again.';
+  function setBackend(b) {
+    backend = b;
+    document.getElementById('save').textContent = b === 'copy' ? 'Show my picks to copy' : 'Save my picks';
+    refresh();
+  }
+  refresh();
+  show(current);
+  var isLocal = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then(function (db) {
+      if (!db) { setBackend('copy'); return; }
+      docRef = db.doc('rounds/' + ROUND.id);
+      setBackend('claude');
+      var timer = setTimeout(function () { setStatus('Saved picks could not be loaded yet.', 'err'); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        if (snap.exists) { renderReveal(snap.data()); setStatus(SAVED_MSG, 'ok'); }
+        refresh();
+      }, function () { clearTimeout(timer); setStatus('Saved picks could not be loaded.', 'err'); });
+    }, function () { setBackend('copy'); });
+  } else if (isLocal) {
+    fetch(apiUrl, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) { setBackend('local'); if (s && s.favourite) { renderReveal(s); setStatus(SAVED_MSG, 'ok'); } })
+      .catch(function () { setBackend('copy'); });
+  } else {
+    setBackend('copy');
+  }
+
+  function showCopy(payload) {
+    var box = document.getElementById('copy-box'), ta = document.getElementById('copy-text');
+    ta.value = 'Taste round ' + ROUND.id + ' picks:\n' + JSON.stringify(payload, null, 1);
+    box.hidden = false;
+    setStatus('');
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    var ta = document.getElementById('copy-text');
+    function manual() { ta.focus(); ta.select(); setStatus('Press Cmd+C to copy, then paste it into the chat.', ''); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setStatus('Copied. Paste it into the chat with Claude.', 'ok'); }, manual);
+    } else { manual(); }
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    if (!backend) return;
+    var notes = {};
+    document.querySelectorAll('[data-note]').forEach(function (ta) { if (ta.value.trim()) notes[ta.dataset.note] = ta.value.trim().slice(0, 1000); });
+    var best = {}; ['start', 'picture', 'text', 'check'].forEach(function (k) { var v = picked('part-' + k); if (v) best[k] = v; });
+    var payload = { round: ROUND.id, favourite: picked('fav'), least: picked('least'), best: best, why: why.value.trim().slice(0, 1000), notes: notes, savedAt: new Date().toISOString() };
+    var btn = document.getElementById('save');
+    if (backend === 'copy') { renderReveal(payload); showCopy(payload); return; }
+    btn.disabled = true; setStatus('Saving...');
+    var done = function () { setStatus(backend === 'local' ? LOCAL_SAVED_MSG : SAVED_MSG, 'ok'); renderReveal(payload); refresh(); };
+    if (backend === 'claude') {
+      docRef.set(payload).then(done).catch(function (e) { setStatus(e && e.code === 'invalid_argument' ? 'Your account can view this page but not save picks.' : 'Saving failed. Try again in a moment.', 'err'); refresh(); });
+    } else {
+      fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done(); })
+        .catch(function () { setStatus('Saving failed. Is the local server still running?', 'err'); refresh(); });
+    }
+  });
+})();
+</script>
