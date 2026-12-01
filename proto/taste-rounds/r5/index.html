@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taste Rounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one lesson at a time in a reading column, letter tabs above, a decision sheet below. */
+:root {
+  --bg: #f6f7fa; --panel: #ffffff; --fg: #1b2030; --muted: #5b6275; --line: #dde1ea;
+  --accent: #3a56d4; --accent-soft: #e8ecfb; --good: #1d8a4e; --bad: #c2412d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body); }
+[hidden] { display: none !important; }
+.page { max-width: 780px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+h2 { font-size: 1.2rem; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.intro { display: grid; gap: 8px; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.steps { margin: 6px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 2px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { position: relative; font: 600 1rem var(--font-display); min-width: 48px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.tab .seen { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.tab.is-seen .seen { background: var(--good); }
+.tab.decide { padding: 0 16px; }
+.tab:focus-visible, .nav button:focus-visible, .save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 16px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lesson-tag { font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lesson-body { min-width: 0; overflow-x: auto; }
+.note { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.note em { font-style: normal; opacity: .75; }
+textarea, .why { font: inherit; font-size: .95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.nav button { font: 500 .95rem var(--font-body); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.decision { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 18px; }
+.row { display: grid; gap: 8px; }
+.row > span { font-weight: 600; }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--line); font: 600 1rem var(--font-display); cursor: pointer; background: var(--bg); }
+.pick input:checked + span { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled + span { opacity: .35; cursor: not-allowed; }
+.save { justify-self: start; font: 600 1rem var(--font-display); padding: 12px 22px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+.save:disabled { opacity: .5; cursor: not-allowed; }
+.parts { display: grid; gap: 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 14px 0; }
+.parts-head { margin: 0; font-weight: 600; } .parts-head em { font-style: normal; font-weight: 400; color: var(--muted); }
+.parts .row > span { font-weight: 500; color: var(--muted); }
+.pick.none span { width: auto; padding: 0 12px; font: 500 .85rem var(--font-body); }
+.copybox { display: grid; gap: 8px; }
+.copybox p { margin: 0; color: var(--muted); font-size: .9rem; }
+.copybox textarea { font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--good); } .status.err { color: var(--bad); }
+.reveal { display: grid; gap: 10px; }
+.reveal-table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tr.fav td:first-child { color: var(--good); font-weight: 700; }
+tr.least td:first-child { color: var(--bad); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<main class="page">
+  <section class="intro">
+    <span class="eyebrow">Round 5, lessons</span>
+    <h1>Improving a policy with advantages</h1>
+    <p>The lesson is the same in all three versions; only the presentation differs. Go through one fully, then skim the others for how they feel. About 7 minutes. They are blind: who made them and which approach they use stays hidden until you save.</p>
+    <ol class="steps"><li>Read each version as a learner, and try its check at the end.</li><li>Note anywhere it lost or confused you (optional).</li><li>Pick your favourite and your least favourite, and say why in one line. Optionally, pick the best part of each kind.</li></ol>
+  </section>
+  <nav class="tabs" role="tablist" aria-label="Versions"><button type="button" class="tab" role="tab" id="tab-A" aria-controls="lesson-A" data-letter="A">A<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-B" aria-controls="lesson-B" data-letter="B">B<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-C" aria-controls="lesson-C" data-letter="C">C<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab decide" id="tab-decide" data-letter="decide">Decide</button></nav>
+  <article class="lesson" id="lesson-A" data-letter="A" hidden><header class="lesson-head"><span class="lesson-tag">Version A</span></header><div class="lesson-body"><section class="variant" data-variant="V3" data-layout="screen" data-callouts="on">
+<style>
+[data-variant="V3"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V3"] .lhead { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .9rem; }
+[data-variant="V3"] .lhead h2 { margin: 0; font-size: 1.25rem; }
+[data-variant="V3"] .prog { min-width: 130px; text-align: right; font-size: .85rem; color: var(--muted); }
+[data-variant="V3"] .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: .3rem; overflow: hidden; }
+[data-variant="V3"] .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s ease; }
+[data-variant="V3"] .step { padding: .2rem 0 .6rem; }
+[data-variant="V3"] .step[hidden] { display: none; }
+[data-variant="V3"][data-layout="page"] .step + .step { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: .4rem; }
+[data-variant="V3"] .step h3 { margin: 0 0 .5rem; font-size: 1.02rem; }
+[data-variant="V3"] .step h3 small { display: block; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+[data-variant="V3"] p { margin: 0 0 .6rem; }
+[data-variant="V3"][data-layout="screen"] .step h3 small { display: none; }
+[data-variant="V3"][data-callouts="on"] .key { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); padding: .55rem .8rem; border-radius: 0 10px 10px 0; font-weight: 600; }
+[data-variant="V3"][data-callouts="on"] .key::before { content: "Key idea"; display: block; font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: .15rem; }
+[data-variant="V3"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .2em; border-radius: 4px; }
+[data-variant="V3"] .calc { font-variant-numeric: tabular-nums; font-weight: 600; margin: .2rem 0 .7rem; padding-left: 1.2rem; }
+[data-variant="V3"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .6rem .85rem; margin: .4rem 0 .7rem; background: var(--panel); }
+[data-variant="V3"] .defbox b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+[data-variant="V3"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: 1rem; margin: .4rem 0 .7rem; background: var(--panel); text-align: center; font-size: 1.2rem; font-weight: 600; }
+[data-variant="V3"] .formula .legend { text-align: left; font-size: .95rem; font-weight: 400; margin: .8rem 0 0; padding-left: 1.2rem; }
+[data-variant="V3"] .sym-v { color: var(--accent); font-weight: 700; }
+[data-variant="V3"] .sym-q { color: var(--good); font-weight: 700; }
+[data-variant="V3"] .sym-pi { color: color-mix(in srgb, var(--accent) 45%, var(--bad)); font-weight: 700; }
+[data-variant="V3"] .sym-a { color: var(--bad); font-weight: 700; }
+[data-variant="V3"] .sym-s { color: var(--muted); font-weight: 700; }
+[data-variant="V3"] .pic { margin: .5rem 0 .8rem; text-align: center; }
+[data-variant="V3"] .pic svg { width: 100%; max-width: 520px; height: auto; }
+[data-variant="V3"] [data-part].part-hidden { opacity: 0; }
+[data-variant="V3"] [data-part] { transition: opacity .35s ease; }
+[data-variant="V3"] .q { border: 1px solid var(--line); border-radius: 12px; padding: .75rem .9rem; margin: .5rem 0 .8rem; background: var(--panel); }
+[data-variant="V3"] .q-text { font-weight: 600; }
+[data-variant="V3"] .opt { display: block; width: 100%; font: inherit; text-align: left; padding: .55rem .8rem; margin: .4rem 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V3"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V3"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V3"] .q-why[hidden], [data-variant="V3"] .q-hint[hidden], [data-variant="V3"] .giveup[hidden] { display: none; }
+[data-variant="V3"] .q-why { border-left: 3px solid var(--good); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V3"] .q-hint { border-left: 3px solid var(--bad); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V3"] .giveup { font: inherit; font-size: .88rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V3"] .kubo { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 .7rem; }
+[data-variant="V3"] .kubo svg { width: 36px; height: 36px; flex: none; }
+[data-variant="V3"] .kubo span { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .45rem .75rem; }
+[data-variant="V3"] .navrow { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+[data-variant="V3"] .navrow .note { font-size: .88rem; color: var(--muted); }
+[data-variant="V3"] .nav-btn { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; cursor: pointer; border: 1px solid var(--accent); }
+[data-variant="V3"] .nav-next { background: var(--accent); color: var(--panel); margin-left: auto; }
+[data-variant="V3"] .nav-back { background: var(--panel); color: var(--fg); border-color: var(--line); }
+[data-variant="V3"] .nav-btn:disabled { opacity: .45; cursor: not-allowed; }
+[data-variant="V3"] .nav-back[hidden], [data-variant="V3"] .nav-next[hidden] { display: none; }
+[data-variant="V3"] .done { font-weight: 600; color: var(--good); }
+[data-variant="V3"] .opt:focus-visible, [data-variant="V3"] .nav-btn:focus-visible, [data-variant="V3"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V3"] * { transition: none !important; } }
+</style>
+<div class="lhead"><h2 class="ltitle"></h2><div class="prog"><span class="ptext"></span><div class="bar"><i></i></div></div></div>
+<div class="lbody">
+<div class="lesson" data-title="Making better choices with advantages">
+
+<section class="step" data-title="A quick recap">
+<p>First, a quick recap.</p>
+<p>The value of a state is what the robot expects to collect from there.</p>
+<p>An action value is what it expects if it takes one particular action first.</p>
+<p class="key">The advantage of an action is its action value minus the value of the state.</p>
+<div class="q"><p class="q-text">At a junction, one way is worth more than the junction's value. What is that way's advantage?</p>
+<button class="opt" data-ok>Positive</button>
+<button class="opt" data-hint="Subtract the state's value from the action value. Which of the two is bigger?">Negative</button>
+<button class="opt" data-hint="An advantage of zero means the action is worth exactly the state's value.">Zero</button>
+<p class="q-why">The action value is bigger than the state's value, so the difference is above zero. That way beats the robot's average.</p></div>
+</section>
+
+<section class="step" data-title="The hallway fork">
+<p>Our robot vacuum stands at the hallway fork.</p>
+<p>It can clean the bedroom first or the kitchen first.</p>
+<p>From its experience, starting with the bedroom is worth 8, and starting with the kitchen is worth 4.</p>
+<p>These are its two action values.</p>
+<p class="key">Let's explore how the robot can use advantages to pick better here.</p>
+</section>
+
+<section class="step" data-title="Choices as probabilities">
+<p>Right now the robot flips a coin at the fork.</p>
+<p>Half the time it starts with the bedroom, and half the time with the kitchen.</p>
+<p>This habit of choosing is called a <mark class="term">policy</mark>.</p>
+<p>We write it π(a | s): how likely the policy picks action a in state s.</p>
+<div class="defbox"><b>Policy</b> The robot's way of choosing. In each state, it gives every action a probability, written π(a | s).</div>
+<figure class="pic">
+<svg viewBox="0 0 300 200" role="img" aria-label="Two equal bars: bedroom picked 50 percent of the time, kitchen picked 50 percent of the time">
+<text x="150" y="20" text-anchor="middle" font-size="13" fill="var(--muted)">How likely the robot picks each room</text>
+<line x1="40" y1="40" x2="260" y2="40" stroke="var(--line)" stroke-dasharray="4 4"/>
+<text x="36" y="44" text-anchor="end" font-size="11" fill="var(--muted)">100%</text>
+<line x1="40" y1="160" x2="260" y2="160" stroke="var(--line)" stroke-width="2"/>
+<rect x="65" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="100" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="100" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom</text>
+<rect x="165" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="200" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="200" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen</text>
+</svg>
+</figure>
+<p class="key">The coin-flip policy gives the bedroom 50% and the kitchen 50%.</p>
+</section>
+
+<section class="step" data-title="The gaps at the coin flip">
+<p>With the coin flip, the value of the fork is the average of the action values, weighted by how often each is picked.</p>
+<div class="calc">0.5 × 8 + 0.5 × 4 = 6</div>
+<p>In the picture, the bars are the action values and the line is the fork's value.</p>
+<p>The gap between each bar and the line is that action's advantage.</p>
+<div class="calc">bedroom: 8 − 6 = +2</div>
+<div class="calc">kitchen: 4 − 6 = −2</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="Bedroom bar at 8 and kitchen bar at 4, with the value of the fork as a line at 6. The bedroom rises 2 above the line, the kitchen falls 2 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">Gap to the line = advantage</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="86" width="70" height="84" fill="var(--accent)"/>
+<rect x="90" y="58" width="70" height="28" fill="var(--good)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<rect x="230" y="86" width="70" height="28" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="82" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="97" font-size="13" fill="var(--fg)">the fork: 6</text>
+<text x="82" y="77" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+2</text>
+<text x="222" y="105" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−2</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+</svg>
+</figure>
+<p class="key">The bedroom has a positive advantage, and the kitchen a negative one.</p>
+</section>
+
+<section class="step" data-title="One small update">
+<p>To improve its policy, the robot makes actions with a positive advantage a little more likely.</p>
+<p>It makes actions with a negative advantage a little less likely.</p>
+<p>One such change is called an <mark class="term">update</mark>.</p>
+<p>Here, one update moves 25 percentage points towards the bedroom, so the robot picks it 75% of the time.</p>
+<p>Then it recomputes the value of the fork.</p>
+<div class="calc">0.75 × 8 + 0.25 × 4 = 7</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The same bars. The bedroom is now picked 75 percent of the time and the kitchen 25 percent. The line rises from 6 to 7. The bedroom is now 1 above the line, the kitchen 3 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After one update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 4"/>
+<text x="328" y="90" font-size="13" fill="var(--muted)">before: 6</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<g data-part="1">
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 75%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 25%</text>
+</g>
+<g data-part="2">
+<rect x="90" y="58" width="70" height="14" fill="var(--good)"/>
+<rect x="230" y="72" width="70" height="42" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="72" x2="320" y2="72" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="70" font-size="13" fill="var(--fg)">now: 7</text>
+<text x="82" y="70" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+1</text>
+<text x="222" y="98" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−3</text>
+</g>
+</svg>
+</figure>
+<p class="key">After one small update, the value of the fork rises from 6 to 7.</p>
+<div class="q"><p class="q-text">The bedroom is still worth 8, yet its gap to the line shrank from +2 to +1. Why?</p>
+<button class="opt" data-ok>The line rose, because the robot now picks the better room more often.</button>
+<button class="opt" data-hint="Look at the bedroom's bar. Did its height change?">The bedroom became worth less.</button>
+<button class="opt" data-hint="Check the probabilities under the bars. Which room is picked more often now?">The kitchen became more likely.</button>
+<p class="q-why">The action values stayed the same, but the average moved up to 7. So the bedroom's advantage shrank to +1, and the kitchen's fell to −3.</p></div>
+</section>
+
+<section class="step" data-title="Update again, then stop">
+<p>The bedroom still has a positive advantage, so the robot updates once more.</p>
+<p>Now it picks the bedroom every time.</p>
+<div class="calc">1 × 8 + 0 × 4 = 8</div>
+<div class="calc">bedroom: 8 − 8 = 0</div>
+<div class="calc">kitchen: 4 − 8 = −4</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The line now sits at 8, level with the top of the bedroom bar. The bedroom's gap is 0, the kitchen is 4 below the line.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After the second update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--muted)"/>
+<rect x="230" y="58" width="70" height="56" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="58" x2="320" y2="58" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="62" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="77" font-size="13" fill="var(--fg)">the fork: 8</text>
+<text x="82" y="63" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">0</text>
+<text x="222" y="91" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−4</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 100%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 0%</text>
+</svg>
+</figure>
+<p>No action beats the average anymore, so there is nothing left to improve.</p>
+<p class="key">When the policy always picks the best action, that action's advantage is 0, and the updates stop.</p>
+<p class="kubo">Nicely done, you just watched a policy improve.</p>
+</section>
+
+<section class="step" data-title="Why only a little at a time?">
+<p>You might wonder why the robot didn't jump straight to 100% bedroom.</p>
+<p>The values 8 and 4 come from the robot's own experience, so they can be off.</p>
+<p>Maybe the bedroom just got lucky a few times.</p>
+<p>After a small step, the robot can gather new experience and check its advantages again.</p>
+<p class="key">Small steps let the robot check its numbers after each change, so one wrong estimate does little harm.</p>
+<p>PPO deliberately keeps each policy update small for this very reason.</p>
+</section>
+
+<section class="step" data-title="The formula">
+<p>Here is the formula behind every calculation so far.</p>
+<div class="formula"><span class="sym-v">V</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>) = Σ<sub><span class="sym-a">a</span></sub> <span class="sym-pi">π</span>(<span class="sym-a">a</span> | <span class="sym-s">s</span>) × <span class="sym-q">Q</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>, <span class="sym-a">a</span>)</div>
+<ul class="legend">
+<li><span class="sym-v">V</span>: the value of the state, like 7 at the fork after one update</li>
+<li><span class="sym-s">s</span>: the state, like the hallway fork</li>
+<li><span class="sym-a">a</span>: an action, like bedroom first</li>
+<li><span class="sym-pi">π</span>: the policy, so π(a | s) is how likely it picks that action, like 75%</li>
+<li><span class="sym-q">Q</span>: the action value, like 8 for the bedroom</li>
+</ul>
+<p>The Σ sign means: add this up over every action.</p>
+<p class="key">The value of a state is each action value times its probability, added up over all actions.</p>
+</section>
+
+<section class="step" data-title="A new fork">
+<p>Now a new place: the garage fork.</p>
+<p>Here the garden way is worth 9, and the garage way is worth 3.</p>
+<p>The robot starts with a coin flip, so the value of this fork is 6.</p>
+<p class="key">At the coin flip, the garden way has an advantage of +3, and the garage way has −3.</p>
+<p class="kubo">Same idea, new fork. You've got this.</p>
+<div class="q"><p class="q-text">How will the updates change the robot's policy at the garage fork, and when do they stop?</p>
+<button class="opt" data-ok>More garden, a little at a time, until the robot always picks the garden way</button>
+<button class="opt" data-hint="Check the sign of each advantage. Which way beats the average?">More garage, until the robot always picks the garage way</button>
+<button class="opt" data-hint="Think back to the hallway fork. What was the best action's advantage when the updates stopped?">More garden, until both advantages are equal</button>
+<button class="opt" data-hint="Remember why the robot moves only a little at a time.">Straight to 100% garden in one jump</button>
+<p class="q-why">The garden way has a positive advantage, so it becomes more likely with each update. At 100% garden the fork is worth 9, the garden's advantage is 0, and nothing is left to improve.</p></div>
+</section>
+
+<section class="step" data-title="Wrap-up">
+<p>A policy gives each action a probability in each state.</p>
+<p>To improve it, shift probability towards actions with a positive advantage, a little at a time.</p>
+<p class="key">When the best action is always picked, its advantage is 0 and improving stops.</p>
+</section>
+
+</div>
+</div>
+<div class="navrow"><button type="button" class="nav-btn nav-back">Back</button><span class="note" aria-live="polite"></span><button type="button" class="nav-btn nav-next">Continue</button></div>
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var layout = sec.dataset.layout;
+  var lesson = sec.querySelector('.lesson');
+  sec.querySelector('.ltitle').textContent = lesson.dataset.title || '';
+  var steps = Array.prototype.slice.call(lesson.querySelectorAll('.step'));
+  var back = sec.querySelector('.nav-back'), next = sec.querySelector('.nav-next'), note = sec.querySelector('.navrow .note');
+  var KUBO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><circle cx="17" cy="38" r="3" fill="#f9a8d4"/><circle cx="47" cy="38" r="3" fill="#f9a8d4"/><path d="M27 39c3 3 7 3 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  lesson.querySelectorAll('p.kubo').forEach(function (k) { k.innerHTML = KUBO + '<span>' + k.innerHTML + '</span>'; });
+  steps.forEach(function (s, i) {
+    var h = document.createElement('h3'); h.innerHTML = '<small>Step ' + (i + 1) + ' of ' + steps.length + '</small>' + (s.dataset.title || '');
+    s.insertBefore(h, s.firstChild);
+    s.querySelectorAll('[data-part]').forEach(function (p) { p.classList.add('part-hidden'); });
+  });
+  // Questions: hint and retry after a wrong pick; the answer only when right or asked for.
+  lesson.querySelectorAll('.q').forEach(function (q) {
+    var why = q.querySelector('.q-why'); if (why) why.hidden = true;
+    var hint = document.createElement('p'); hint.className = 'q-hint'; hint.hidden = true; hint.setAttribute('aria-live', 'polite'); q.appendChild(hint);
+    var giveup = document.createElement('button'); giveup.type = 'button'; giveup.className = 'giveup'; giveup.textContent = 'Show the answer'; giveup.hidden = true; q.appendChild(giveup);
+    function solve() {
+      q.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); if (o.hasAttribute('data-ok')) o.classList.add('is-right'); });
+      hint.hidden = true; giveup.hidden = true; if (why) why.hidden = false; q.dataset.solved = '1'; update();
+    }
+    q.querySelectorAll('.opt').forEach(function (o) {
+      o.type = 'button';
+      o.addEventListener('click', function () {
+        if (q.dataset.solved) return;
+        if (o.hasAttribute('data-ok')) { solve(); return; }
+        q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+        o.classList.add('is-wrong'); hint.textContent = 'Not quite. ' + (o.dataset.hint || 'Look at the picture again.'); hint.hidden = false; giveup.hidden = false;
+      });
+    });
+    giveup.addEventListener('click', solve);
+  });
+  var cur = 0, reached = 0;
+  function pendingPart(s) { return s.querySelector('[data-part].part-hidden'); }
+  function openQuestion(s) { var q = s.querySelector('.q:not([data-solved])'); return q; }
+  function update() {
+    var s = steps[cur];
+    sec.querySelector('.ptext').textContent = 'Step ' + (cur + 1) + ' of ' + steps.length;
+    sec.querySelector('.bar i').style.width = Math.round(100 * (cur + 1) / steps.length) + '%';
+    var blocked = !pendingPart(s) && openQuestion(s);
+    var last = cur === steps.length - 1 && !pendingPart(s);
+    next.disabled = !!blocked;
+    next.hidden = last && !blocked;
+    note.textContent = blocked ? 'Answer the question to continue.' : (last ? 'You reached the end of the lesson.' : '');
+    note.className = last && !blocked ? 'note done' : 'note';
+    back.hidden = layout !== 'screen' || cur === 0;
+  }
+  function show(i, scroll) {
+    cur = i; reached = Math.max(reached, i);
+    steps.forEach(function (s, k) { s.hidden = layout === 'screen' ? k !== i : k > reached; });
+    update();
+    if (scroll) {
+      var target = layout === 'screen' ? sec : steps[i];
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (target.getBoundingClientRect().top < 0 || layout !== 'screen') target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  next.addEventListener('click', function () {
+    var p = pendingPart(steps[cur]);
+    if (p) { p.classList.remove('part-hidden'); update(); return; }
+    if (cur < steps.length - 1) show(cur + 1, true);
+  });
+  back.addEventListener('click', function () { if (cur > 0) show(cur - 1, true); });
+  show(0, false);
+})();
+</script>
+</section>
+</div><label class="note" for="note-A"><span>Where did Version A lose or confuse you? <em>optional</em></span><textarea id="note-A" rows="2" data-note="A" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-B" data-letter="B" hidden><header class="lesson-head"><span class="lesson-tag">Version B</span></header><div class="lesson-body"><section class="variant" data-variant="V1" data-layout="page" data-callouts="off">
+<style>
+[data-variant="V1"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V1"] .lhead { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .9rem; }
+[data-variant="V1"] .lhead h2 { margin: 0; font-size: 1.25rem; }
+[data-variant="V1"] .prog { min-width: 130px; text-align: right; font-size: .85rem; color: var(--muted); }
+[data-variant="V1"] .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: .3rem; overflow: hidden; }
+[data-variant="V1"] .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s ease; }
+[data-variant="V1"] .step { padding: .2rem 0 .6rem; }
+[data-variant="V1"] .step[hidden] { display: none; }
+[data-variant="V1"][data-layout="page"] .step + .step { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: .4rem; }
+[data-variant="V1"] .step h3 { margin: 0 0 .5rem; font-size: 1.02rem; }
+[data-variant="V1"] .step h3 small { display: block; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+[data-variant="V1"] p { margin: 0 0 .6rem; }
+[data-variant="V1"][data-layout="screen"] .step h3 small { display: none; }
+[data-variant="V1"][data-callouts="on"] .key { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); padding: .55rem .8rem; border-radius: 0 10px 10px 0; font-weight: 600; }
+[data-variant="V1"][data-callouts="on"] .key::before { content: "Key idea"; display: block; font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: .15rem; }
+[data-variant="V1"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .2em; border-radius: 4px; }
+[data-variant="V1"] .calc { font-variant-numeric: tabular-nums; font-weight: 600; margin: .2rem 0 .7rem; padding-left: 1.2rem; }
+[data-variant="V1"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .6rem .85rem; margin: .4rem 0 .7rem; background: var(--panel); }
+[data-variant="V1"] .defbox b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+[data-variant="V1"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: 1rem; margin: .4rem 0 .7rem; background: var(--panel); text-align: center; font-size: 1.2rem; font-weight: 600; }
+[data-variant="V1"] .formula .legend { text-align: left; font-size: .95rem; font-weight: 400; margin: .8rem 0 0; padding-left: 1.2rem; }
+[data-variant="V1"] .sym-v { color: var(--accent); font-weight: 700; }
+[data-variant="V1"] .sym-q { color: var(--good); font-weight: 700; }
+[data-variant="V1"] .sym-pi { color: color-mix(in srgb, var(--accent) 45%, var(--bad)); font-weight: 700; }
+[data-variant="V1"] .sym-a { color: var(--bad); font-weight: 700; }
+[data-variant="V1"] .sym-s { color: var(--muted); font-weight: 700; }
+[data-variant="V1"] .pic { margin: .5rem 0 .8rem; text-align: center; }
+[data-variant="V1"] .pic svg { width: 100%; max-width: 520px; height: auto; }
+[data-variant="V1"] [data-part].part-hidden { opacity: 0; }
+[data-variant="V1"] [data-part] { transition: opacity .35s ease; }
+[data-variant="V1"] .q { border: 1px solid var(--line); border-radius: 12px; padding: .75rem .9rem; margin: .5rem 0 .8rem; background: var(--panel); }
+[data-variant="V1"] .q-text { font-weight: 600; }
+[data-variant="V1"] .opt { display: block; width: 100%; font: inherit; text-align: left; padding: .55rem .8rem; margin: .4rem 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V1"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V1"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V1"] .q-why[hidden], [data-variant="V1"] .q-hint[hidden], [data-variant="V1"] .giveup[hidden] { display: none; }
+[data-variant="V1"] .q-why { border-left: 3px solid var(--good); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V1"] .q-hint { border-left: 3px solid var(--bad); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V1"] .giveup { font: inherit; font-size: .88rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V1"] .kubo { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 .7rem; }
+[data-variant="V1"] .kubo svg { width: 36px; height: 36px; flex: none; }
+[data-variant="V1"] .kubo span { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .45rem .75rem; }
+[data-variant="V1"] .navrow { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+[data-variant="V1"] .navrow .note { font-size: .88rem; color: var(--muted); }
+[data-variant="V1"] .nav-btn { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; cursor: pointer; border: 1px solid var(--accent); }
+[data-variant="V1"] .nav-next { background: var(--accent); color: var(--panel); margin-left: auto; }
+[data-variant="V1"] .nav-back { background: var(--panel); color: var(--fg); border-color: var(--line); }
+[data-variant="V1"] .nav-btn:disabled { opacity: .45; cursor: not-allowed; }
+[data-variant="V1"] .nav-back[hidden], [data-variant="V1"] .nav-next[hidden] { display: none; }
+[data-variant="V1"] .done { font-weight: 600; color: var(--good); }
+[data-variant="V1"] .opt:focus-visible, [data-variant="V1"] .nav-btn:focus-visible, [data-variant="V1"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V1"] * { transition: none !important; } }
+</style>
+<div class="lhead"><h2 class="ltitle"></h2><div class="prog"><span class="ptext"></span><div class="bar"><i></i></div></div></div>
+<div class="lbody">
+<div class="lesson" data-title="Making better choices with advantages">
+
+<section class="step" data-title="A quick recap">
+<p>First, a quick recap.</p>
+<p>The value of a state is what the robot expects to collect from there.</p>
+<p>An action value is what it expects if it takes one particular action first.</p>
+<p class="key">The advantage of an action is its action value minus the value of the state.</p>
+<div class="q"><p class="q-text">At a junction, one way is worth more than the junction's value. What is that way's advantage?</p>
+<button class="opt" data-ok>Positive</button>
+<button class="opt" data-hint="Subtract the state's value from the action value. Which of the two is bigger?">Negative</button>
+<button class="opt" data-hint="An advantage of zero means the action is worth exactly the state's value.">Zero</button>
+<p class="q-why">The action value is bigger than the state's value, so the difference is above zero. That way beats the robot's average.</p></div>
+</section>
+
+<section class="step" data-title="The hallway fork">
+<p>Our robot vacuum stands at the hallway fork.</p>
+<p>It can clean the bedroom first or the kitchen first.</p>
+<p>From its experience, starting with the bedroom is worth 8, and starting with the kitchen is worth 4.</p>
+<p>These are its two action values.</p>
+<p class="key">Let's explore how the robot can use advantages to pick better here.</p>
+</section>
+
+<section class="step" data-title="Choices as probabilities">
+<p>Right now the robot flips a coin at the fork.</p>
+<p>Half the time it starts with the bedroom, and half the time with the kitchen.</p>
+<p>This habit of choosing is called a <mark class="term">policy</mark>.</p>
+<p>We write it π(a | s): how likely the policy picks action a in state s.</p>
+<div class="defbox"><b>Policy</b> The robot's way of choosing. In each state, it gives every action a probability, written π(a | s).</div>
+<figure class="pic">
+<svg viewBox="0 0 300 200" role="img" aria-label="Two equal bars: bedroom picked 50 percent of the time, kitchen picked 50 percent of the time">
+<text x="150" y="20" text-anchor="middle" font-size="13" fill="var(--muted)">How likely the robot picks each room</text>
+<line x1="40" y1="40" x2="260" y2="40" stroke="var(--line)" stroke-dasharray="4 4"/>
+<text x="36" y="44" text-anchor="end" font-size="11" fill="var(--muted)">100%</text>
+<line x1="40" y1="160" x2="260" y2="160" stroke="var(--line)" stroke-width="2"/>
+<rect x="65" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="100" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="100" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom</text>
+<rect x="165" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="200" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="200" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen</text>
+</svg>
+</figure>
+<p class="key">The coin-flip policy gives the bedroom 50% and the kitchen 50%.</p>
+</section>
+
+<section class="step" data-title="The gaps at the coin flip">
+<p>With the coin flip, the value of the fork is the average of the action values, weighted by how often each is picked.</p>
+<div class="calc">0.5 × 8 + 0.5 × 4 = 6</div>
+<p>In the picture, the bars are the action values and the line is the fork's value.</p>
+<p>The gap between each bar and the line is that action's advantage.</p>
+<div class="calc">bedroom: 8 − 6 = +2</div>
+<div class="calc">kitchen: 4 − 6 = −2</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="Bedroom bar at 8 and kitchen bar at 4, with the value of the fork as a line at 6. The bedroom rises 2 above the line, the kitchen falls 2 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">Gap to the line = advantage</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="86" width="70" height="84" fill="var(--accent)"/>
+<rect x="90" y="58" width="70" height="28" fill="var(--good)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<rect x="230" y="86" width="70" height="28" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="82" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="97" font-size="13" fill="var(--fg)">the fork: 6</text>
+<text x="82" y="77" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+2</text>
+<text x="222" y="105" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−2</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+</svg>
+</figure>
+<p class="key">The bedroom has a positive advantage, and the kitchen a negative one.</p>
+</section>
+
+<section class="step" data-title="One small update">
+<p>To improve its policy, the robot makes actions with a positive advantage a little more likely.</p>
+<p>It makes actions with a negative advantage a little less likely.</p>
+<p>One such change is called an <mark class="term">update</mark>.</p>
+<p>Here, one update moves 25 percentage points towards the bedroom, so the robot picks it 75% of the time.</p>
+<p>Then it recomputes the value of the fork.</p>
+<div class="calc">0.75 × 8 + 0.25 × 4 = 7</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The same bars. The bedroom is now picked 75 percent of the time and the kitchen 25 percent. The line rises from 6 to 7. The bedroom is now 1 above the line, the kitchen 3 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After one update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 4"/>
+<text x="328" y="90" font-size="13" fill="var(--muted)">before: 6</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<g data-part="1">
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 75%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 25%</text>
+</g>
+<g data-part="2">
+<rect x="90" y="58" width="70" height="14" fill="var(--good)"/>
+<rect x="230" y="72" width="70" height="42" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="72" x2="320" y2="72" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="70" font-size="13" fill="var(--fg)">now: 7</text>
+<text x="82" y="70" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+1</text>
+<text x="222" y="98" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−3</text>
+</g>
+</svg>
+</figure>
+<p class="key">After one small update, the value of the fork rises from 6 to 7.</p>
+<div class="q"><p class="q-text">The bedroom is still worth 8, yet its gap to the line shrank from +2 to +1. Why?</p>
+<button class="opt" data-ok>The line rose, because the robot now picks the better room more often.</button>
+<button class="opt" data-hint="Look at the bedroom's bar. Did its height change?">The bedroom became worth less.</button>
+<button class="opt" data-hint="Check the probabilities under the bars. Which room is picked more often now?">The kitchen became more likely.</button>
+<p class="q-why">The action values stayed the same, but the average moved up to 7. So the bedroom's advantage shrank to +1, and the kitchen's fell to −3.</p></div>
+</section>
+
+<section class="step" data-title="Update again, then stop">
+<p>The bedroom still has a positive advantage, so the robot updates once more.</p>
+<p>Now it picks the bedroom every time.</p>
+<div class="calc">1 × 8 + 0 × 4 = 8</div>
+<div class="calc">bedroom: 8 − 8 = 0</div>
+<div class="calc">kitchen: 4 − 8 = −4</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The line now sits at 8, level with the top of the bedroom bar. The bedroom's gap is 0, the kitchen is 4 below the line.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After the second update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--muted)"/>
+<rect x="230" y="58" width="70" height="56" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="58" x2="320" y2="58" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="62" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="77" font-size="13" fill="var(--fg)">the fork: 8</text>
+<text x="82" y="63" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">0</text>
+<text x="222" y="91" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−4</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 100%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 0%</text>
+</svg>
+</figure>
+<p>No action beats the average anymore, so there is nothing left to improve.</p>
+<p class="key">When the policy always picks the best action, that action's advantage is 0, and the updates stop.</p>
+<p class="kubo">Nicely done, you just watched a policy improve.</p>
+</section>
+
+<section class="step" data-title="Why only a little at a time?">
+<p>You might wonder why the robot didn't jump straight to 100% bedroom.</p>
+<p>The values 8 and 4 come from the robot's own experience, so they can be off.</p>
+<p>Maybe the bedroom just got lucky a few times.</p>
+<p>After a small step, the robot can gather new experience and check its advantages again.</p>
+<p class="key">Small steps let the robot check its numbers after each change, so one wrong estimate does little harm.</p>
+<p>PPO deliberately keeps each policy update small for this very reason.</p>
+</section>
+
+<section class="step" data-title="The formula">
+<p>Here is the formula behind every calculation so far.</p>
+<div class="formula"><span class="sym-v">V</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>) = Σ<sub><span class="sym-a">a</span></sub> <span class="sym-pi">π</span>(<span class="sym-a">a</span> | <span class="sym-s">s</span>) × <span class="sym-q">Q</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>, <span class="sym-a">a</span>)</div>
+<ul class="legend">
+<li><span class="sym-v">V</span>: the value of the state, like 7 at the fork after one update</li>
+<li><span class="sym-s">s</span>: the state, like the hallway fork</li>
+<li><span class="sym-a">a</span>: an action, like bedroom first</li>
+<li><span class="sym-pi">π</span>: the policy, so π(a | s) is how likely it picks that action, like 75%</li>
+<li><span class="sym-q">Q</span>: the action value, like 8 for the bedroom</li>
+</ul>
+<p>The Σ sign means: add this up over every action.</p>
+<p class="key">The value of a state is each action value times its probability, added up over all actions.</p>
+</section>
+
+<section class="step" data-title="A new fork">
+<p>Now a new place: the garage fork.</p>
+<p>Here the garden way is worth 9, and the garage way is worth 3.</p>
+<p>The robot starts with a coin flip, so the value of this fork is 6.</p>
+<p class="key">At the coin flip, the garden way has an advantage of +3, and the garage way has −3.</p>
+<p class="kubo">Same idea, new fork. You've got this.</p>
+<div class="q"><p class="q-text">How will the updates change the robot's policy at the garage fork, and when do they stop?</p>
+<button class="opt" data-ok>More garden, a little at a time, until the robot always picks the garden way</button>
+<button class="opt" data-hint="Check the sign of each advantage. Which way beats the average?">More garage, until the robot always picks the garage way</button>
+<button class="opt" data-hint="Think back to the hallway fork. What was the best action's advantage when the updates stopped?">More garden, until both advantages are equal</button>
+<button class="opt" data-hint="Remember why the robot moves only a little at a time.">Straight to 100% garden in one jump</button>
+<p class="q-why">The garden way has a positive advantage, so it becomes more likely with each update. At 100% garden the fork is worth 9, the garden's advantage is 0, and nothing is left to improve.</p></div>
+</section>
+
+<section class="step" data-title="Wrap-up">
+<p>A policy gives each action a probability in each state.</p>
+<p>To improve it, shift probability towards actions with a positive advantage, a little at a time.</p>
+<p class="key">When the best action is always picked, its advantage is 0 and improving stops.</p>
+</section>
+
+</div>
+</div>
+<div class="navrow"><button type="button" class="nav-btn nav-back">Back</button><span class="note" aria-live="polite"></span><button type="button" class="nav-btn nav-next">Continue</button></div>
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var layout = sec.dataset.layout;
+  var lesson = sec.querySelector('.lesson');
+  sec.querySelector('.ltitle').textContent = lesson.dataset.title || '';
+  var steps = Array.prototype.slice.call(lesson.querySelectorAll('.step'));
+  var back = sec.querySelector('.nav-back'), next = sec.querySelector('.nav-next'), note = sec.querySelector('.navrow .note');
+  var KUBO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><circle cx="17" cy="38" r="3" fill="#f9a8d4"/><circle cx="47" cy="38" r="3" fill="#f9a8d4"/><path d="M27 39c3 3 7 3 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  lesson.querySelectorAll('p.kubo').forEach(function (k) { k.innerHTML = KUBO + '<span>' + k.innerHTML + '</span>'; });
+  steps.forEach(function (s, i) {
+    var h = document.createElement('h3'); h.innerHTML = '<small>Step ' + (i + 1) + ' of ' + steps.length + '</small>' + (s.dataset.title || '');
+    s.insertBefore(h, s.firstChild);
+    s.querySelectorAll('[data-part]').forEach(function (p) { p.classList.add('part-hidden'); });
+  });
+  // Questions: hint and retry after a wrong pick; the answer only when right or asked for.
+  lesson.querySelectorAll('.q').forEach(function (q) {
+    var why = q.querySelector('.q-why'); if (why) why.hidden = true;
+    var hint = document.createElement('p'); hint.className = 'q-hint'; hint.hidden = true; hint.setAttribute('aria-live', 'polite'); q.appendChild(hint);
+    var giveup = document.createElement('button'); giveup.type = 'button'; giveup.className = 'giveup'; giveup.textContent = 'Show the answer'; giveup.hidden = true; q.appendChild(giveup);
+    function solve() {
+      q.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); if (o.hasAttribute('data-ok')) o.classList.add('is-right'); });
+      hint.hidden = true; giveup.hidden = true; if (why) why.hidden = false; q.dataset.solved = '1'; update();
+    }
+    q.querySelectorAll('.opt').forEach(function (o) {
+      o.type = 'button';
+      o.addEventListener('click', function () {
+        if (q.dataset.solved) return;
+        if (o.hasAttribute('data-ok')) { solve(); return; }
+        q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+        o.classList.add('is-wrong'); hint.textContent = 'Not quite. ' + (o.dataset.hint || 'Look at the picture again.'); hint.hidden = false; giveup.hidden = false;
+      });
+    });
+    giveup.addEventListener('click', solve);
+  });
+  var cur = 0, reached = 0;
+  function pendingPart(s) { return s.querySelector('[data-part].part-hidden'); }
+  function openQuestion(s) { var q = s.querySelector('.q:not([data-solved])'); return q; }
+  function update() {
+    var s = steps[cur];
+    sec.querySelector('.ptext').textContent = 'Step ' + (cur + 1) + ' of ' + steps.length;
+    sec.querySelector('.bar i').style.width = Math.round(100 * (cur + 1) / steps.length) + '%';
+    var blocked = !pendingPart(s) && openQuestion(s);
+    var last = cur === steps.length - 1 && !pendingPart(s);
+    next.disabled = !!blocked;
+    next.hidden = last && !blocked;
+    note.textContent = blocked ? 'Answer the question to continue.' : (last ? 'You reached the end of the lesson.' : '');
+    note.className = last && !blocked ? 'note done' : 'note';
+    back.hidden = layout !== 'screen' || cur === 0;
+  }
+  function show(i, scroll) {
+    cur = i; reached = Math.max(reached, i);
+    steps.forEach(function (s, k) { s.hidden = layout === 'screen' ? k !== i : k > reached; });
+    update();
+    if (scroll) {
+      var target = layout === 'screen' ? sec : steps[i];
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (target.getBoundingClientRect().top < 0 || layout !== 'screen') target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  next.addEventListener('click', function () {
+    var p = pendingPart(steps[cur]);
+    if (p) { p.classList.remove('part-hidden'); update(); return; }
+    if (cur < steps.length - 1) show(cur + 1, true);
+  });
+  back.addEventListener('click', function () { if (cur > 0) show(cur - 1, true); });
+  show(0, false);
+})();
+</script>
+</section>
+</div><label class="note" for="note-B"><span>Where did Version B lose or confuse you? <em>optional</em></span><textarea id="note-B" rows="2" data-note="B" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-C" data-letter="C" hidden><header class="lesson-head"><span class="lesson-tag">Version C</span></header><div class="lesson-body"><section class="variant" data-variant="V2" data-layout="page" data-callouts="on">
+<style>
+[data-variant="V2"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V2"] .lhead { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .9rem; }
+[data-variant="V2"] .lhead h2 { margin: 0; font-size: 1.25rem; }
+[data-variant="V2"] .prog { min-width: 130px; text-align: right; font-size: .85rem; color: var(--muted); }
+[data-variant="V2"] .bar { height: 6px; border-radius: 3px; background: var(--line); margin-top: .3rem; overflow: hidden; }
+[data-variant="V2"] .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .3s ease; }
+[data-variant="V2"] .step { padding: .2rem 0 .6rem; }
+[data-variant="V2"] .step[hidden] { display: none; }
+[data-variant="V2"][data-layout="page"] .step + .step { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: .4rem; }
+[data-variant="V2"] .step h3 { margin: 0 0 .5rem; font-size: 1.02rem; }
+[data-variant="V2"] .step h3 small { display: block; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+[data-variant="V2"] p { margin: 0 0 .6rem; }
+[data-variant="V2"][data-layout="screen"] .step h3 small { display: none; }
+[data-variant="V2"][data-callouts="on"] .key { border-left: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); padding: .55rem .8rem; border-radius: 0 10px 10px 0; font-weight: 600; }
+[data-variant="V2"][data-callouts="on"] .key::before { content: "Key idea"; display: block; font-size: .72rem; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: .15rem; }
+[data-variant="V2"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .2em; border-radius: 4px; }
+[data-variant="V2"] .calc { font-variant-numeric: tabular-nums; font-weight: 600; margin: .2rem 0 .7rem; padding-left: 1.2rem; }
+[data-variant="V2"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .6rem .85rem; margin: .4rem 0 .7rem; background: var(--panel); }
+[data-variant="V2"] .defbox b { display: block; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+[data-variant="V2"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: 1rem; margin: .4rem 0 .7rem; background: var(--panel); text-align: center; font-size: 1.2rem; font-weight: 600; }
+[data-variant="V2"] .formula .legend { text-align: left; font-size: .95rem; font-weight: 400; margin: .8rem 0 0; padding-left: 1.2rem; }
+[data-variant="V2"] .sym-v { color: var(--accent); font-weight: 700; }
+[data-variant="V2"] .sym-q { color: var(--good); font-weight: 700; }
+[data-variant="V2"] .sym-pi { color: color-mix(in srgb, var(--accent) 45%, var(--bad)); font-weight: 700; }
+[data-variant="V2"] .sym-a { color: var(--bad); font-weight: 700; }
+[data-variant="V2"] .sym-s { color: var(--muted); font-weight: 700; }
+[data-variant="V2"] .pic { margin: .5rem 0 .8rem; text-align: center; }
+[data-variant="V2"] .pic svg { width: 100%; max-width: 520px; height: auto; }
+[data-variant="V2"] [data-part].part-hidden { opacity: 0; }
+[data-variant="V2"] [data-part] { transition: opacity .35s ease; }
+[data-variant="V2"] .q { border: 1px solid var(--line); border-radius: 12px; padding: .75rem .9rem; margin: .5rem 0 .8rem; background: var(--panel); }
+[data-variant="V2"] .q-text { font-weight: 600; }
+[data-variant="V2"] .opt { display: block; width: 100%; font: inherit; text-align: left; padding: .55rem .8rem; margin: .4rem 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V2"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V2"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V2"] .q-why[hidden], [data-variant="V2"] .q-hint[hidden], [data-variant="V2"] .giveup[hidden] { display: none; }
+[data-variant="V2"] .q-why { border-left: 3px solid var(--good); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V2"] .q-hint { border-left: 3px solid var(--bad); padding: .4rem .7rem; margin: .5rem 0 0; }
+[data-variant="V2"] .giveup { font: inherit; font-size: .88rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V2"] .kubo { display: flex; align-items: center; gap: .6rem; margin: .4rem 0 .7rem; }
+[data-variant="V2"] .kubo svg { width: 36px; height: 36px; flex: none; }
+[data-variant="V2"] .kubo span { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .45rem .75rem; }
+[data-variant="V2"] .navrow { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+[data-variant="V2"] .navrow .note { font-size: .88rem; color: var(--muted); }
+[data-variant="V2"] .nav-btn { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; cursor: pointer; border: 1px solid var(--accent); }
+[data-variant="V2"] .nav-next { background: var(--accent); color: var(--panel); margin-left: auto; }
+[data-variant="V2"] .nav-back { background: var(--panel); color: var(--fg); border-color: var(--line); }
+[data-variant="V2"] .nav-btn:disabled { opacity: .45; cursor: not-allowed; }
+[data-variant="V2"] .nav-back[hidden], [data-variant="V2"] .nav-next[hidden] { display: none; }
+[data-variant="V2"] .done { font-weight: 600; color: var(--good); }
+[data-variant="V2"] .opt:focus-visible, [data-variant="V2"] .nav-btn:focus-visible, [data-variant="V2"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V2"] * { transition: none !important; } }
+</style>
+<div class="lhead"><h2 class="ltitle"></h2><div class="prog"><span class="ptext"></span><div class="bar"><i></i></div></div></div>
+<div class="lbody">
+<div class="lesson" data-title="Making better choices with advantages">
+
+<section class="step" data-title="A quick recap">
+<p>First, a quick recap.</p>
+<p>The value of a state is what the robot expects to collect from there.</p>
+<p>An action value is what it expects if it takes one particular action first.</p>
+<p class="key">The advantage of an action is its action value minus the value of the state.</p>
+<div class="q"><p class="q-text">At a junction, one way is worth more than the junction's value. What is that way's advantage?</p>
+<button class="opt" data-ok>Positive</button>
+<button class="opt" data-hint="Subtract the state's value from the action value. Which of the two is bigger?">Negative</button>
+<button class="opt" data-hint="An advantage of zero means the action is worth exactly the state's value.">Zero</button>
+<p class="q-why">The action value is bigger than the state's value, so the difference is above zero. That way beats the robot's average.</p></div>
+</section>
+
+<section class="step" data-title="The hallway fork">
+<p>Our robot vacuum stands at the hallway fork.</p>
+<p>It can clean the bedroom first or the kitchen first.</p>
+<p>From its experience, starting with the bedroom is worth 8, and starting with the kitchen is worth 4.</p>
+<p>These are its two action values.</p>
+<p class="key">Let's explore how the robot can use advantages to pick better here.</p>
+</section>
+
+<section class="step" data-title="Choices as probabilities">
+<p>Right now the robot flips a coin at the fork.</p>
+<p>Half the time it starts with the bedroom, and half the time with the kitchen.</p>
+<p>This habit of choosing is called a <mark class="term">policy</mark>.</p>
+<p>We write it π(a | s): how likely the policy picks action a in state s.</p>
+<div class="defbox"><b>Policy</b> The robot's way of choosing. In each state, it gives every action a probability, written π(a | s).</div>
+<figure class="pic">
+<svg viewBox="0 0 300 200" role="img" aria-label="Two equal bars: bedroom picked 50 percent of the time, kitchen picked 50 percent of the time">
+<text x="150" y="20" text-anchor="middle" font-size="13" fill="var(--muted)">How likely the robot picks each room</text>
+<line x1="40" y1="40" x2="260" y2="40" stroke="var(--line)" stroke-dasharray="4 4"/>
+<text x="36" y="44" text-anchor="end" font-size="11" fill="var(--muted)">100%</text>
+<line x1="40" y1="160" x2="260" y2="160" stroke="var(--line)" stroke-width="2"/>
+<rect x="65" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="100" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="100" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom</text>
+<rect x="165" y="100" width="70" height="60" rx="4" fill="var(--accent)"/>
+<text x="200" y="92" text-anchor="middle" font-size="15" fill="var(--fg)">50%</text>
+<text x="200" y="182" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen</text>
+</svg>
+</figure>
+<p class="key">The coin-flip policy gives the bedroom 50% and the kitchen 50%.</p>
+</section>
+
+<section class="step" data-title="The gaps at the coin flip">
+<p>With the coin flip, the value of the fork is the average of the action values, weighted by how often each is picked.</p>
+<div class="calc">0.5 × 8 + 0.5 × 4 = 6</div>
+<p>In the picture, the bars are the action values and the line is the fork's value.</p>
+<p>The gap between each bar and the line is that action's advantage.</p>
+<div class="calc">bedroom: 8 − 6 = +2</div>
+<div class="calc">kitchen: 4 − 6 = −2</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="Bedroom bar at 8 and kitchen bar at 4, with the value of the fork as a line at 6. The bedroom rises 2 above the line, the kitchen falls 2 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">Gap to the line = advantage</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="86" width="70" height="84" fill="var(--accent)"/>
+<rect x="90" y="58" width="70" height="28" fill="var(--good)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<rect x="230" y="86" width="70" height="28" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="82" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="97" font-size="13" fill="var(--fg)">the fork: 6</text>
+<text x="82" y="77" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+2</text>
+<text x="222" y="105" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−2</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 50%</text>
+</svg>
+</figure>
+<p class="key">The bedroom has a positive advantage, and the kitchen a negative one.</p>
+</section>
+
+<section class="step" data-title="One small update">
+<p>To improve its policy, the robot makes actions with a positive advantage a little more likely.</p>
+<p>It makes actions with a negative advantage a little less likely.</p>
+<p>One such change is called an <mark class="term">update</mark>.</p>
+<p>Here, one update moves 25 percentage points towards the bedroom, so the robot picks it 75% of the time.</p>
+<p>Then it recomputes the value of the fork.</p>
+<div class="calc">0.75 × 8 + 0.25 × 4 = 7</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The same bars. The bedroom is now picked 75 percent of the time and the kitchen 25 percent. The line rises from 6 to 7. The bedroom is now 1 above the line, the kitchen 3 below it.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After one update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--accent)"/>
+<line x1="60" y1="86" x2="320" y2="86" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 4"/>
+<text x="328" y="90" font-size="13" fill="var(--muted)">before: 6</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<g data-part="1">
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 75%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--fg)">picked 50% → 25%</text>
+</g>
+<g data-part="2">
+<rect x="90" y="58" width="70" height="14" fill="var(--good)"/>
+<rect x="230" y="72" width="70" height="42" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="72" x2="320" y2="72" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="70" font-size="13" fill="var(--fg)">now: 7</text>
+<text x="82" y="70" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">+1</text>
+<text x="222" y="98" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−3</text>
+</g>
+</svg>
+</figure>
+<p class="key">After one small update, the value of the fork rises from 6 to 7.</p>
+<div class="q"><p class="q-text">The bedroom is still worth 8, yet its gap to the line shrank from +2 to +1. Why?</p>
+<button class="opt" data-ok>The line rose, because the robot now picks the better room more often.</button>
+<button class="opt" data-hint="Look at the bedroom's bar. Did its height change?">The bedroom became worth less.</button>
+<button class="opt" data-hint="Check the probabilities under the bars. Which room is picked more often now?">The kitchen became more likely.</button>
+<p class="q-why">The action values stayed the same, but the average moved up to 7. So the bedroom's advantage shrank to +1, and the kitchen's fell to −3.</p></div>
+</section>
+
+<section class="step" data-title="Update again, then stop">
+<p>The bedroom still has a positive advantage, so the robot updates once more.</p>
+<p>Now it picks the bedroom every time.</p>
+<div class="calc">1 × 8 + 0 × 4 = 8</div>
+<div class="calc">bedroom: 8 − 8 = 0</div>
+<div class="calc">kitchen: 4 − 8 = −4</div>
+<figure class="pic">
+<svg viewBox="0 0 440 220" role="img" aria-label="The line now sits at 8, level with the top of the bedroom bar. The bedroom's gap is 0, the kitchen is 4 below the line.">
+<text x="190" y="22" text-anchor="middle" font-size="13" fill="var(--muted)">After the second update</text>
+<line x1="60" y1="170" x2="320" y2="170" stroke="var(--line)" stroke-width="2"/>
+<rect x="90" y="58" width="70" height="112" fill="var(--accent)"/>
+<rect x="230" y="114" width="70" height="56" fill="var(--muted)"/>
+<rect x="230" y="58" width="70" height="56" fill="none" stroke="var(--bad)" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="60" y1="58" x2="320" y2="58" stroke="var(--fg)" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="328" y="62" font-size="13" fill="var(--fg)">value of</text>
+<text x="328" y="77" font-size="13" fill="var(--fg)">the fork: 8</text>
+<text x="82" y="63" text-anchor="end" font-size="15" font-weight="bold" fill="var(--good)">0</text>
+<text x="222" y="91" text-anchor="end" font-size="15" font-weight="bold" fill="var(--bad)">−4</text>
+<text x="125" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">bedroom: 8</text>
+<text x="265" y="192" text-anchor="middle" font-size="14" fill="var(--fg)">kitchen: 4</text>
+<text x="125" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 100%</text>
+<text x="265" y="210" text-anchor="middle" font-size="12" fill="var(--muted)">picked 0%</text>
+</svg>
+</figure>
+<p>No action beats the average anymore, so there is nothing left to improve.</p>
+<p class="key">When the policy always picks the best action, that action's advantage is 0, and the updates stop.</p>
+<p class="kubo">Nicely done, you just watched a policy improve.</p>
+</section>
+
+<section class="step" data-title="Why only a little at a time?">
+<p>You might wonder why the robot didn't jump straight to 100% bedroom.</p>
+<p>The values 8 and 4 come from the robot's own experience, so they can be off.</p>
+<p>Maybe the bedroom just got lucky a few times.</p>
+<p>After a small step, the robot can gather new experience and check its advantages again.</p>
+<p class="key">Small steps let the robot check its numbers after each change, so one wrong estimate does little harm.</p>
+<p>PPO deliberately keeps each policy update small for this very reason.</p>
+</section>
+
+<section class="step" data-title="The formula">
+<p>Here is the formula behind every calculation so far.</p>
+<div class="formula"><span class="sym-v">V</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>) = Σ<sub><span class="sym-a">a</span></sub> <span class="sym-pi">π</span>(<span class="sym-a">a</span> | <span class="sym-s">s</span>) × <span class="sym-q">Q</span><sup><span class="sym-pi">π</span></sup>(<span class="sym-s">s</span>, <span class="sym-a">a</span>)</div>
+<ul class="legend">
+<li><span class="sym-v">V</span>: the value of the state, like 7 at the fork after one update</li>
+<li><span class="sym-s">s</span>: the state, like the hallway fork</li>
+<li><span class="sym-a">a</span>: an action, like bedroom first</li>
+<li><span class="sym-pi">π</span>: the policy, so π(a | s) is how likely it picks that action, like 75%</li>
+<li><span class="sym-q">Q</span>: the action value, like 8 for the bedroom</li>
+</ul>
+<p>The Σ sign means: add this up over every action.</p>
+<p class="key">The value of a state is each action value times its probability, added up over all actions.</p>
+</section>
+
+<section class="step" data-title="A new fork">
+<p>Now a new place: the garage fork.</p>
+<p>Here the garden way is worth 9, and the garage way is worth 3.</p>
+<p>The robot starts with a coin flip, so the value of this fork is 6.</p>
+<p class="key">At the coin flip, the garden way has an advantage of +3, and the garage way has −3.</p>
+<p class="kubo">Same idea, new fork. You've got this.</p>
+<div class="q"><p class="q-text">How will the updates change the robot's policy at the garage fork, and when do they stop?</p>
+<button class="opt" data-ok>More garden, a little at a time, until the robot always picks the garden way</button>
+<button class="opt" data-hint="Check the sign of each advantage. Which way beats the average?">More garage, until the robot always picks the garage way</button>
+<button class="opt" data-hint="Think back to the hallway fork. What was the best action's advantage when the updates stopped?">More garden, until both advantages are equal</button>
+<button class="opt" data-hint="Remember why the robot moves only a little at a time.">Straight to 100% garden in one jump</button>
+<p class="q-why">The garden way has a positive advantage, so it becomes more likely with each update. At 100% garden the fork is worth 9, the garden's advantage is 0, and nothing is left to improve.</p></div>
+</section>
+
+<section class="step" data-title="Wrap-up">
+<p>A policy gives each action a probability in each state.</p>
+<p>To improve it, shift probability towards actions with a positive advantage, a little at a time.</p>
+<p class="key">When the best action is always picked, its advantage is 0 and improving stops.</p>
+</section>
+
+</div>
+</div>
+<div class="navrow"><button type="button" class="nav-btn nav-back">Back</button><span class="note" aria-live="polite"></span><button type="button" class="nav-btn nav-next">Continue</button></div>
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var layout = sec.dataset.layout;
+  var lesson = sec.querySelector('.lesson');
+  sec.querySelector('.ltitle').textContent = lesson.dataset.title || '';
+  var steps = Array.prototype.slice.call(lesson.querySelectorAll('.step'));
+  var back = sec.querySelector('.nav-back'), next = sec.querySelector('.nav-next'), note = sec.querySelector('.navrow .note');
+  var KUBO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="10" width="54" height="48" rx="17" fill="#3730a3"/><rect x="5" y="6" width="54" height="48" rx="17" fill="#4f46e5"/><path d="M15 21c1-4 5-7 9-7h6" fill="none" stroke="#a5b4fc" stroke-width="4" stroke-linecap="round"/><circle cx="23" cy="30" r="3.5" fill="#fff"/><circle cx="41" cy="30" r="3.5" fill="#fff"/><circle cx="17" cy="38" r="3" fill="#f9a8d4"/><circle cx="47" cy="38" r="3" fill="#f9a8d4"/><path d="M27 39c3 3 7 3 10 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
+  lesson.querySelectorAll('p.kubo').forEach(function (k) { k.innerHTML = KUBO + '<span>' + k.innerHTML + '</span>'; });
+  steps.forEach(function (s, i) {
+    var h = document.createElement('h3'); h.innerHTML = '<small>Step ' + (i + 1) + ' of ' + steps.length + '</small>' + (s.dataset.title || '');
+    s.insertBefore(h, s.firstChild);
+    s.querySelectorAll('[data-part]').forEach(function (p) { p.classList.add('part-hidden'); });
+  });
+  // Questions: hint and retry after a wrong pick; the answer only when right or asked for.
+  lesson.querySelectorAll('.q').forEach(function (q) {
+    var why = q.querySelector('.q-why'); if (why) why.hidden = true;
+    var hint = document.createElement('p'); hint.className = 'q-hint'; hint.hidden = true; hint.setAttribute('aria-live', 'polite'); q.appendChild(hint);
+    var giveup = document.createElement('button'); giveup.type = 'button'; giveup.className = 'giveup'; giveup.textContent = 'Show the answer'; giveup.hidden = true; q.appendChild(giveup);
+    function solve() {
+      q.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); if (o.hasAttribute('data-ok')) o.classList.add('is-right'); });
+      hint.hidden = true; giveup.hidden = true; if (why) why.hidden = false; q.dataset.solved = '1'; update();
+    }
+    q.querySelectorAll('.opt').forEach(function (o) {
+      o.type = 'button';
+      o.addEventListener('click', function () {
+        if (q.dataset.solved) return;
+        if (o.hasAttribute('data-ok')) { solve(); return; }
+        q.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+        o.classList.add('is-wrong'); hint.textContent = 'Not quite. ' + (o.dataset.hint || 'Look at the picture again.'); hint.hidden = false; giveup.hidden = false;
+      });
+    });
+    giveup.addEventListener('click', solve);
+  });
+  var cur = 0, reached = 0;
+  function pendingPart(s) { return s.querySelector('[data-part].part-hidden'); }
+  function openQuestion(s) { var q = s.querySelector('.q:not([data-solved])'); return q; }
+  function update() {
+    var s = steps[cur];
+    sec.querySelector('.ptext').textContent = 'Step ' + (cur + 1) + ' of ' + steps.length;
+    sec.querySelector('.bar i').style.width = Math.round(100 * (cur + 1) / steps.length) + '%';
+    var blocked = !pendingPart(s) && openQuestion(s);
+    var last = cur === steps.length - 1 && !pendingPart(s);
+    next.disabled = !!blocked;
+    next.hidden = last && !blocked;
+    note.textContent = blocked ? 'Answer the question to continue.' : (last ? 'You reached the end of the lesson.' : '');
+    note.className = last && !blocked ? 'note done' : 'note';
+    back.hidden = layout !== 'screen' || cur === 0;
+  }
+  function show(i, scroll) {
+    cur = i; reached = Math.max(reached, i);
+    steps.forEach(function (s, k) { s.hidden = layout === 'screen' ? k !== i : k > reached; });
+    update();
+    if (scroll) {
+      var target = layout === 'screen' ? sec : steps[i];
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (target.getBoundingClientRect().top < 0 || layout !== 'screen') target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
+  }
+  next.addEventListener('click', function () {
+    var p = pendingPart(steps[cur]);
+    if (p) { p.classList.remove('part-hidden'); update(); return; }
+    if (cur < steps.length - 1) show(cur + 1, true);
+  });
+  back.addEventListener('click', function () { if (cur > 0) show(cur - 1, true); });
+  show(0, false);
+})();
+</script>
+</section>
+</div><label class="note" for="note-C"><span>Where did Version C lose or confuse you? <em>optional</em></span><textarea id="note-C" rows="2" data-note="C" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article>
+  <div class="nav" id="lesson-nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next version</button></div>
+  <section class="decision" id="decision" hidden aria-labelledby="decide-title">
+    <h2 id="decide-title">Your picks</h2>
+    <div class="row"><span>Favourite</span><div class="picks" role="radiogroup" aria-label="Favourite"><label class="pick"><input type="radio" name="fav" value="A" id="fav-A"><span>A</span></label><label class="pick"><input type="radio" name="fav" value="B" id="fav-B"><span>B</span></label><label class="pick"><input type="radio" name="fav" value="C" id="fav-C"><span>C</span></label></div></div>
+    <div class="row"><span>Least favourite</span><div class="picks" role="radiogroup" aria-label="Least favourite"><label class="pick"><input type="radio" name="least" value="A" id="least-A"><span>A</span></label><label class="pick"><input type="radio" name="least" value="B" id="least-B"><span>B</span></label><label class="pick"><input type="radio" name="least" value="C" id="least-C"><span>C</span></label></div></div>
+    <div class="parts"><p class="parts-head">Best part of each kind <em>optional</em></p><div class="row"><span>Best start</span><div class="picks" role="radiogroup" aria-label="Best start"><label class="pick"><input type="radio" name="part-start" value="A" id="part-start-A"><span>A</span></label><label class="pick"><input type="radio" name="part-start" value="B" id="part-start-B"><span>B</span></label><label class="pick"><input type="radio" name="part-start" value="C" id="part-start-C"><span>C</span></label><label class="pick none"><input type="radio" name="part-start" value="" id="part-start-none"><span>none</span></label></div></div><div class="row"><span>Best picture</span><div class="picks" role="radiogroup" aria-label="Best picture"><label class="pick"><input type="radio" name="part-picture" value="A" id="part-picture-A"><span>A</span></label><label class="pick"><input type="radio" name="part-picture" value="B" id="part-picture-B"><span>B</span></label><label class="pick"><input type="radio" name="part-picture" value="C" id="part-picture-C"><span>C</span></label><label class="pick none"><input type="radio" name="part-picture" value="" id="part-picture-none"><span>none</span></label></div></div><div class="row"><span>Clearest text</span><div class="picks" role="radiogroup" aria-label="Clearest text"><label class="pick"><input type="radio" name="part-text" value="A" id="part-text-A"><span>A</span></label><label class="pick"><input type="radio" name="part-text" value="B" id="part-text-B"><span>B</span></label><label class="pick"><input type="radio" name="part-text" value="C" id="part-text-C"><span>C</span></label><label class="pick none"><input type="radio" name="part-text" value="" id="part-text-none"><span>none</span></label></div></div><div class="row"><span>Best check</span><div class="picks" role="radiogroup" aria-label="Best check"><label class="pick"><input type="radio" name="part-check" value="A" id="part-check-A"><span>A</span></label><label class="pick"><input type="radio" name="part-check" value="B" id="part-check-B"><span>B</span></label><label class="pick"><input type="radio" name="part-check" value="C" id="part-check-C"><span>C</span></label><label class="pick none"><input type="radio" name="part-check" value="" id="part-check-none"><span>none</span></label></div></div></div>
+    <label class="row" for="why"><span>Why, in one line</span><textarea id="why" class="why" rows="2" placeholder="What made the favourite work for you, and the other not?"></textarea></label>
+    <button type="button" class="save" id="save" disabled>Save my picks</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="copybox" id="copy-box" hidden><p>This copy of the page cannot save. Copy your picks and paste them into the chat with Claude.</p><textarea id="copy-text" rows="7" readonly></textarea><button type="button" class="save" id="copy-btn">Copy picks</button></div>
+    <div class="reveal" id="reveal" hidden><h2>Behind each version</h2><div class="reveal-table"><table><thead><tr><th>Version</th><th>Approach</th><th>Inspired by</th><th>Written by</th></tr></thead><tbody id="reveal-body"></tbody></table></div></div>
+  </section>
+</main>
+<script id="reveal-data" type="application/json">{"A": {"approach": "One step per screen, key-fact callouts", "moves": "one step at a time with Back and Continue, like the course app", "inspired_by": "Duolingo, the Delightful app's lesson player", "writer": "Claude Opus 5.5 via Antigravity (content), shared engine"}, "B": {"approach": "One page, plain key facts", "moves": "all steps on one scrolling page; key facts as ordinary sentences", "inspired_by": "Round 4's favourite lesson (B)", "writer": "Claude Opus 5.5 via Antigravity (content), shared engine"}, "C": {"approach": "One page, key-fact callouts", "moves": "same page, each step's key fact in a highlighted 'Key idea' box", "inspired_by": "Callout boxes in textbooks and Brilliant", "writer": "Claude Opus 5.5 via Antigravity (content), shared engine"}}</script>
+<script id="round-data" type="application/json">{"id": "r5", "concept": "Improving a policy with advantages"}</script>
+<script>
+(function () {
+  var REVEAL = JSON.parse(document.getElementById('reveal-data').textContent);
+  var ROUND = JSON.parse(document.getElementById('round-data').textContent);
+  var letters = Object.keys(REVEAL).sort();
+  var order = letters.concat(['decide']);
+  var current = letters[0];
+  var draftKey = 'taste-rounds-draft-' + ROUND.id;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var draft = {};
+  try { draft = JSON.parse(load(draftKey) || '{}') || {}; } catch (e) { draft = {}; }
+
+  function show(letter) {
+    current = letter;
+    letters.forEach(function (l) { document.getElementById('lesson-' + l).hidden = l !== letter; });
+    document.getElementById('decision').hidden = letter !== 'decide';
+    document.getElementById('lesson-nav').hidden = letter === 'decide';
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.letter === letter)); });
+    if (letter !== 'decide') { document.getElementById('tab-' + letter).classList.add('is-seen'); }
+    var i = order.indexOf(letter);
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').textContent = i === letters.length - 1 ? 'Decide' : 'Next version';
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.letter); }); });
+  document.getElementById('prev').addEventListener('click', function () { show(order[Math.max(0, order.indexOf(current) - 1)]); });
+  document.getElementById('next').addEventListener('click', function () { show(order[Math.min(order.length - 1, order.indexOf(current) + 1)]); });
+
+  document.querySelectorAll('[data-note]').forEach(function (ta) {
+    ta.value = (draft.notes && draft.notes[ta.dataset.note]) || '';
+    ta.addEventListener('input', function () { draft.notes = draft.notes || {}; draft.notes[ta.dataset.note] = ta.value; store(draftKey, JSON.stringify(draft)); });
+  });
+  var why = document.getElementById('why');
+  why.value = draft.why || '';
+  why.addEventListener('input', function () { draft.why = why.value; store(draftKey, JSON.stringify(draft)); refresh(); });
+
+  function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function refresh() {
+    var fav = picked('fav'), least = picked('least');
+    document.querySelectorAll('input[name="least"]').forEach(function (r) { r.disabled = r.value === fav; if (r.disabled && r.checked) r.checked = false; });
+    document.querySelectorAll('input[name="fav"]').forEach(function (r) { r.disabled = r.value === picked('least'); });
+    document.getElementById('save').disabled = !(fav && picked('least') && why.value.trim().length >= 3) || !backend;
+  }
+  document.querySelectorAll('.picks input').forEach(function (r) { r.addEventListener('change', function () { draft[r.name] = r.value; store(draftKey, JSON.stringify(draft)); refresh(); }); });
+  ['fav', 'least', 'part-start', 'part-picture', 'part-text', 'part-check'].forEach(function (n) { if (draft[n]) { var el = document.getElementById(n + '-' + draft[n]); if (el) el.checked = true; } });
+
+  function setStatus(msg, kind) { var s = document.getElementById('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function renderReveal(saved) {
+    var body = document.getElementById('reveal-body');
+    body.textContent = '';
+    letters.forEach(function (l) {
+      var r = REVEAL[l], tr = document.createElement('tr');
+      if (saved.favourite === l) tr.className = 'fav';
+      if (saved.least === l) tr.className = 'least';
+      [l + (saved.favourite === l ? ' (favourite)' : saved.least === l ? ' (least)' : ''), r.approach + ': ' + r.moves, r.inspired_by, r.writer].forEach(function (txt) {
+        var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('reveal').hidden = false;
+  }
+
+  var backend = null, docRef = null;
+  var apiUrl = '/api/picks/' + encodeURIComponent(ROUND.id);
+  var SAVED_MSG = 'Saved. You can change your picks and save again.';
+  var LOCAL_SAVED_MSG = 'Saved to the research folder, so Claude can read your picks now. You can change them and save again.';
+  function setBackend(b) {
+    backend = b;
+    document.getElementById('save').textContent = b === 'copy' ? 'Show my picks to copy' : 'Save my picks';
+    refresh();
+  }
+  refresh();
+  show(current);
+  var isLocal = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then(function (db) {
+      if (!db) { setBackend('copy'); return; }
+      docRef = db.doc('rounds/' + ROUND.id);
+      setBackend('claude');
+      var timer = setTimeout(function () { setStatus('Saved picks could not be loaded yet.', 'err'); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        if (snap.exists) { renderReveal(snap.data()); setStatus(SAVED_MSG, 'ok'); }
+        refresh();
+      }, function () { clearTimeout(timer); setStatus('Saved picks could not be loaded.', 'err'); });
+    }, function () { setBackend('copy'); });
+  } else if (isLocal) {
+    fetch(apiUrl, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) { setBackend('local'); if (s && s.favourite) { renderReveal(s); setStatus(SAVED_MSG, 'ok'); } })
+      .catch(function () { setBackend('copy'); });
+  } else {
+    setBackend('copy');
+  }
+
+  function showCopy(payload) {
+    var box = document.getElementById('copy-box'), ta = document.getElementById('copy-text');
+    ta.value = 'Taste round ' + ROUND.id + ' picks:\n' + JSON.stringify(payload, null, 1);
+    box.hidden = false;
+    setStatus('');
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    var ta = document.getElementById('copy-text');
+    function manual() { ta.focus(); ta.select(); setStatus('Press Cmd+C to copy, then paste it into the chat.', ''); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setStatus('Copied. Paste it into the chat with Claude.', 'ok'); }, manual);
+    } else { manual(); }
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    if (!backend) return;
+    var notes = {};
+    document.querySelectorAll('[data-note]').forEach(function (ta) { if (ta.value.trim()) notes[ta.dataset.note] = ta.value.trim().slice(0, 8000); });
+    var best = {}; ['start', 'picture', 'text', 'check'].forEach(function (k) { var v = picked('part-' + k); if (v) best[k] = v; });
+    var payload = { round: ROUND.id, favourite: picked('fav'), least: picked('least'), best: best, why: why.value.trim().slice(0, 8000), notes: notes, savedAt: new Date().toISOString() };
+    var btn = document.getElementById('save');
+    if (backend === 'copy') { renderReveal(payload); showCopy(payload); return; }
+    btn.disabled = true; setStatus('Saving...');
+    var done = function () { setStatus(backend === 'local' ? LOCAL_SAVED_MSG : SAVED_MSG, 'ok'); renderReveal(payload); refresh(); };
+    if (backend === 'claude') {
+      docRef.set(payload).then(done).catch(function (e) { setStatus(e && e.code === 'invalid_argument' ? 'Your account can view this page but not save picks.' : 'Saving failed. Try again in a moment.', 'err'); refresh(); });
+    } else {
+      fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done(); })
+        .catch(function () { setStatus('Saving failed. Is the local server still running?', 'err'); refresh(); });
+    }
+  });
+})();
+</script>
