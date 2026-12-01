@@ -1,0 +1,1885 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taste Rounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one lesson at a time in a reading column, letter tabs above, a decision sheet below. */
+:root {
+  --bg: #f6f7fa; --panel: #ffffff; --fg: #1b2030; --muted: #5b6275; --line: #dde1ea;
+  --accent: #3a56d4; --accent-soft: #e8ecfb; --good: #1d8a4e; --bad: #c2412d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body); }
+[hidden] { display: none !important; }
+.page { max-width: 780px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+h2 { font-size: 1.2rem; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.intro { display: grid; gap: 8px; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.steps { margin: 6px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 2px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { position: relative; font: 600 1rem var(--font-display); min-width: 48px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.tab .seen { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.tab.is-seen .seen { background: var(--good); }
+.tab.decide { padding: 0 16px; }
+.tab:focus-visible, .nav button:focus-visible, .save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 16px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lesson-tag { font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lesson-body { min-width: 0; overflow-x: auto; }
+.note { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.note em { font-style: normal; opacity: .75; }
+textarea, .why { font: inherit; font-size: .95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.nav button { font: 500 .95rem var(--font-body); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.decision { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 18px; }
+.row { display: grid; gap: 8px; }
+.row > span { font-weight: 600; }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--line); font: 600 1rem var(--font-display); cursor: pointer; background: var(--bg); }
+.pick input:checked + span { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled + span { opacity: .35; cursor: not-allowed; }
+.save { justify-self: start; font: 600 1rem var(--font-display); padding: 12px 22px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+.save:disabled { opacity: .5; cursor: not-allowed; }
+.parts { display: grid; gap: 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 14px 0; }
+.parts-head { margin: 0; font-weight: 600; } .parts-head em { font-style: normal; font-weight: 400; color: var(--muted); }
+.parts .row > span { font-weight: 500; color: var(--muted); }
+.pick.none span { width: auto; padding: 0 12px; font: 500 .85rem var(--font-body); }
+.copybox { display: grid; gap: 8px; }
+.copybox p { margin: 0; color: var(--muted); font-size: .9rem; }
+.copybox textarea { font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--good); } .status.err { color: var(--bad); }
+.reveal { display: grid; gap: 10px; }
+.reveal-table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tr.fav td:first-child { color: var(--good); font-weight: 700; }
+tr.least td:first-child { color: var(--bad); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<main class="page">
+  <section class="intro">
+    <span class="eyebrow">Round 3, pictures</span>
+    <h1>The value of an action</h1>
+    <p>The text is the same in all six versions; only the pictures differ. Read the text once, then compare the pictures. About 8 minutes. They are blind: who made them and which approach they use stays hidden until you save.</p>
+    <ol class="steps"><li>Read each version as a learner, and try its check at the end.</li><li>Note anywhere it lost or confused you (optional).</li><li>Pick your favourite and your least favourite, and say why in one line. Optionally, pick the best part of each kind.</li></ol>
+  </section>
+  <nav class="tabs" role="tablist" aria-label="Versions"><button type="button" class="tab" role="tab" id="tab-A" aria-controls="lesson-A" data-letter="A">A<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-B" aria-controls="lesson-B" data-letter="B">B<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-C" aria-controls="lesson-C" data-letter="C">C<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-D" aria-controls="lesson-D" data-letter="D">D<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-E" aria-controls="lesson-E" data-letter="E">E<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-F" aria-controls="lesson-F" data-letter="F">F<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab decide" id="tab-decide" data-letter="decide">Decide</button></nav>
+  <article class="lesson" id="lesson-A" data-letter="A" hidden><header class="lesson-head"><span class="lesson-tag">Version A</span></header><div class="lesson-body"><section class="variant" data-variant="V4">
+<style>
+[data-variant="V4"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V4"] p { margin: 0 0 .6rem; }
+[data-variant="V4"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V4"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V4"] .beat[hidden] { display: none; }
+[data-variant="V4"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V4"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V4"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V4"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V4"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V4"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V4"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V4"] .pic:empty { display: none; }
+[data-variant="V4"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V4"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V4"] .cont:focus-visible, [data-variant="V4"] .opt:focus-visible, [data-variant="V4"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V4"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V4"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V4"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V4"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V4"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V4"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V4"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V4"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V4"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V4"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V4"] .pic svg { display: block; width: 100%; height: auto; }
+[data-variant="V4"] .pic svg text { fill: var(--fg); font-size: 13px; font-family: inherit; }
+[data-variant="V4"] .pic svg .sub { fill: var(--muted); font-size: 12px; }
+[data-variant="V4"] .pic svg .big { font-size: 17px; font-weight: 600; }
+[data-variant="V4"] .polnote { font-size: .92rem; margin: .35rem 0 0; }
+[data-variant="V4"] .fut { margin: .3rem 0; }
+[data-variant="V4"] .barrow { display: grid; grid-template-columns: 10rem 1fr 2.6rem; gap: .55rem; align-items: center; margin: .3rem 0; }
+[data-variant="V4"] .barname { font-size: .9rem; }
+[data-variant="V4"] .bartrack { position: relative; display: block; height: 1.15rem; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 8%, transparent); }
+[data-variant="V4"] .barfill { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: var(--accent); transition: width .18s ease; }
+[data-variant="V4"] .barrow.is-better .bartrack { border-color: var(--good); }
+[data-variant="V4"] .barrow.is-better .barfill { background: var(--good); }
+[data-variant="V4"] .barval { font-variant-numeric: tabular-nums; font-size: .9rem; text-align: right; }
+[data-variant="V4"] .betterline { margin: .4rem 0 0; font-size: .95rem; }
+[data-variant="V4"] .futctl { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-top: .75rem; }
+[data-variant="V4"] .futctl label { font-weight: 600; font-size: .92rem; }
+[data-variant="V4"] .futctl input[type="range"] { flex: 1; min-width: 9rem; accent-color: var(--accent); }
+[data-variant="V4"] .futctl input[type="range"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V4"] .pct { min-width: 3.2rem; font-variant-numeric: tabular-nums; font-size: .92rem; }
+[data-variant="V4"] .reset { font: inherit; font-size: .88rem; padding: .3rem .7rem; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V4"] .reset:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V4"] .cap { font-size: .85rem; color: var(--muted); margin: .4rem 0 0; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V4"] .beat { transition: none; } [data-variant="V4"] .barfill { transition: none; } }
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting">
+    <svg viewBox="0 0 640 250" role="img" aria-labelledby="V4-plan-t">
+      <title id="V4-plan-t">The robot stands at the junction. The left way is short and has a door on it. The right way is longer and clear. Both ways end at the charger.</title>
+      <defs>
+        <marker id="V4-ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--fg)" opacity=".65"></path>
+        </marker>
+      </defs>
+      <path d="M98 128 L 190 128" fill="none" stroke-width="3" style="stroke: color-mix(in srgb, var(--fg) 70%, transparent)"></path>
+      <path d="M210 128 L 326 128" fill="none" stroke-width="3" marker-end="url(#V4-ar1)" style="stroke: color-mix(in srgb, var(--fg) 70%, transparent)"></path>
+      <path d="M90 140 L 150 212 L 540 212 L 370 152" fill="none" stroke-width="3" marker-end="url(#V4-ar1)" style="stroke: color-mix(in srgb, var(--fg) 70%, transparent)"></path>
+      <circle cx="78" cy="128" r="20" stroke-width="2" style="fill: var(--panel); stroke: var(--fg)"></circle>
+      <rect x="66" y="118" width="24" height="20" rx="5" style="fill: var(--fg)"></rect>
+      <circle cx="74" cy="127" r="2" style="fill: var(--panel)"></circle>
+      <circle cx="82" cy="127" r="2" style="fill: var(--panel)"></circle>
+      <text x="78" y="168" text-anchor="middle">junction</text>
+      <rect x="192" y="110" width="16" height="36" rx="2" stroke-width="2" style="fill: color-mix(in srgb, var(--accent) 25%, var(--panel)); stroke: var(--accent)"></rect>
+      <circle cx="197" cy="118" r="1.8" style="fill: var(--fg)"></circle>
+      <text x="200" y="162" text-anchor="middle">door</text>
+      <text x="140" y="100" text-anchor="middle">left way</text>
+      <text x="330" y="236" text-anchor="middle">right way</text>
+      <rect x="344" y="96" width="12" height="8" rx="1" style="fill: var(--good)"></rect>
+      <rect x="333" y="104" width="34" height="44" rx="4" stroke-width="2" style="fill: color-mix(in srgb, var(--good) 15%, var(--panel)); stroke: var(--good)"></rect>
+      <rect x="339" y="112" width="9" height="28" style="fill: var(--good)"></rect>
+      <rect x="352" y="112" width="9" height="28" style="fill: var(--good)"></rect>
+      <text x="350" y="166" text-anchor="middle">charger</text>
+      <text x="350" y="184" text-anchor="middle" class="sub">reward 10</text>
+    </svg>
+  </div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures">
+    <div class="fut">
+      <div class="barrow" data-way="left">
+        <span class="barname">left way: average return</span>
+        <span class="bartrack"><span class="barfill" id="V4-lfill"></span></span>
+        <span class="barval" id="V4-lval">4.5</span>
+      </div>
+      <div class="barrow" data-way="right">
+        <span class="barname">right way: average return</span>
+        <span class="bartrack"><span class="barfill" style="width: 90%"></span></span>
+        <span class="barval">8.1</span>
+      </div>
+      <p class="betterline" id="V4-better" aria-live="polite">Going right is worth more here.</p>
+      <div class="futctl">
+        <label for="V4-door">How often is the left door open?</label>
+        <input type="range" id="V4-door" min="0" max="100" step="5" value="50">
+        <span class="pct" id="V4-pct">50%</span>
+        <button type="button" class="reset" id="V4-reset">Back to 50%</button>
+      </div>
+      <p class="cap">The text uses 50%.</p>
+    </div>
+  </div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy">
+    <svg viewBox="0 0 640 206" role="img" aria-labelledby="V4-pol-t">
+      <title id="V4-pol-t">Under a policy that picks left or right at random, the action values 4.5 and 8.1 combine into the value of the junction, 6.3.</title>
+      <defs>
+        <marker id="V4-ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" fill="var(--fg)"></path>
+        </marker>
+      </defs>
+      <text x="320" y="13" text-anchor="middle" class="sub">policy: left or right at random</text>
+      <rect x="42" y="26" width="206" height="58" rx="10" stroke-width="1.5" style="fill: var(--panel); stroke: var(--line)"></rect>
+      <text x="145" y="52" text-anchor="middle">left way</text>
+      <text x="145" y="72" text-anchor="middle" class="sub">action value 4.5</text>
+      <rect x="392" y="26" width="206" height="58" rx="10" stroke-width="1.5" style="fill: var(--panel); stroke: var(--line)"></rect>
+      <text x="495" y="52" text-anchor="middle">right way</text>
+      <text x="495" y="72" text-anchor="middle" class="sub">action value 8.1</text>
+      <path d="M145 84 C 145 116, 230 114, 288 140" fill="none" stroke-width="2" marker-end="url(#V4-ar2)" style="stroke: color-mix(in srgb, var(--fg) 70%, transparent)"></path>
+      <path d="M495 84 C 495 116, 410 114, 352 140" fill="none" stroke-width="2" marker-end="url(#V4-ar2)" style="stroke: color-mix(in srgb, var(--fg) 70%, transparent)"></path>
+      <text x="136" y="104" text-anchor="end" class="sub">half the time</text>
+      <text x="504" y="104" class="sub">half the time</text>
+      <rect x="222" y="142" width="196" height="54" rx="10" stroke-width="2" style="fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); stroke: var(--accent)"></rect>
+      <text x="320" y="163" text-anchor="middle">value of the junction</text>
+      <text x="320" y="187" text-anchor="middle" class="big">6.3</text>
+    </svg>
+    <p class="polnote">If the policy always goes right, the junction is worth 8.1.</p>
+  </div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V4-check-q">
+    <h3>Check</h3>
+    <p id="V4-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant="V4"]');
+  var slot = sec.querySelector('[data-slot="futures"]');
+  if (!slot) return;
+  var door = slot.querySelector('#V4-door');
+  var lfill = slot.querySelector('#V4-lfill');
+  var lval = slot.querySelector('#V4-lval');
+  var pct = slot.querySelector('#V4-pct');
+  var better = slot.querySelector('#V4-better');
+  var rowLeft = slot.querySelector('[data-way="left"]');
+  var rowRight = slot.querySelector('[data-way="right"]');
+  function fmt(v) { return String(Math.round(v * 10) / 10); }
+  function update() {
+    var p = Number(door.value);
+    var v = 9 * p / 100;
+    lfill.style.width = (v / 9 * 100) + '%';
+    lval.textContent = fmt(v);
+    pct.textContent = p + '%';
+    rowLeft.classList.toggle('is-better', v > 8.1);
+    rowRight.classList.toggle('is-better', v < 8.1);
+    better.textContent = v > 8.1 ? 'Going left is worth more here.' : (v < 8.1 ? 'Going right is worth more here.' : 'Both ways are worth the same.');
+  }
+  door.addEventListener('input', update);
+  slot.querySelector('#V4-reset').addEventListener('click', function () {
+    door.value = 50; update(); door.focus();
+  });
+  update();
+})();
+</script>
+</section>
+</div><label class="note" for="note-A"><span>Where did Version A lose or confuse you? <em>optional</em></span><textarea id="note-A" rows="2" data-note="A" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-B" data-letter="B" hidden><header class="lesson-head"><span class="lesson-tag">Version B</span></header><div class="lesson-body"><section class="variant" data-variant="V1">
+<style>
+[data-variant="V1"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V1"] p { margin: 0 0 .6rem; }
+[data-variant="V1"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V1"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V1"] .beat[hidden] { display: none; }
+[data-variant="V1"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V1"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V1"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V1"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V1"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V1"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V1"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V1"] .pic:empty { display: none; }
+[data-variant="V1"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V1"] .pic svg { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+[data-variant="V1"] .pic text { fill: var(--fg); font-family: inherit; }
+[data-variant="V1"] .pic .muted { fill: var(--muted); }
+[data-variant="V1"] .pic .good { fill: var(--good); }
+[data-variant="V1"] .pic .bad { fill: var(--bad); }
+[data-variant="V1"] .pic .accent { fill: var(--accent); }
+[data-variant="V1"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V1"] .cont:focus-visible, [data-variant="V1"] .opt:focus-visible, [data-variant="V1"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V1"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V1"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V1"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V1"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V1"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V1"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V1"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V1"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V1"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V1"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V1"] .beat { transition: none; } }
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting">
+    <svg viewBox="0 0 640 258" role="img" aria-label="Top-down floor plan of the hallway showing the robot at the junction, a shorter left way with a door, a longer right way, and the charger.">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 320 202 L 216 124 L 320 46" stroke="var(--line)" stroke-width="44"/>
+        <path d="M 320 202 L 444 202 L 444 46 L 320 46" stroke="var(--line)" stroke-width="44"/>
+        <path d="M 320 202 L 216 124 L 320 46" stroke="var(--bg)" stroke-width="38"/>
+        <path d="M 320 202 L 444 202 L 444 46 L 320 46" stroke="var(--bg)" stroke-width="38"/>
+        <path d="M 320 202 L 216 124 L 320 46" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 5"/>
+        <path d="M 320 202 L 444 202 L 444 46 L 320 46" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 5"/>
+      </g>
+      <line x1="196" y1="124" x2="236" y2="124" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 3"/>
+      <path d="M 226 100 A 36 36 0 0 1 234 124" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 2"/>
+      <line x1="198" y1="124" x2="226" y2="100" stroke="var(--fg)" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="444" cy="202" r="4.5" fill="var(--muted)"/>
+      <circle cx="444" cy="46" r="4.5" fill="var(--muted)"/>
+      <rect x="274" y="20" width="92" height="44" rx="10" fill="var(--panel)" stroke="var(--good)" stroke-width="2"/>
+      <path d="M 290 31 L 284 42 L 290 42 L 287 53 L 296 40 L 290 40 Z" fill="var(--good)"/>
+      <text x="329" y="39" font-size="12.5" font-weight="600" text-anchor="middle">charger</text>
+      <text x="329" y="55" font-size="11" class="good" font-weight="600" text-anchor="middle">reward 10</text>
+      <circle cx="320" cy="202" r="24" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>
+      <circle cx="320" cy="202" r="14" fill="color-mix(in srgb, var(--accent) 22%, var(--panel))" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M 310 195 A 12 12 0 0 1 330 195" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="320" cy="203" r="2.5" fill="var(--accent)"/>
+      <text x="320" y="242" font-size="12.5" font-weight="600" text-anchor="middle">robot at junction</text>
+      <text x="180" y="128" font-size="12" font-weight="600" text-anchor="end">door</text>
+      <text x="248" y="178" font-size="12" class="muted" text-anchor="end">left way</text>
+      <text x="478" y="128" font-size="12" class="muted" text-anchor="start">right way</text>
+      <text x="18" y="242" font-size="11.5" class="muted">each step: reward 0</text>
+    </svg>
+  </div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures">
+    <svg viewBox="0 0 700 318" role="img" aria-label="Floor plan annotated with futures: the left way forks at the door between open (rewards 0 then 10, return 9) and closed (return 0), giving average return 4.5 at the junction; the right way gives rewards 0, 0, then 10, return 8.1 every time.">
+      <defs>
+        <marker id="v1-f-arr-good" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--good)"/>
+        </marker>
+        <marker id="v1-f-arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 356 244 L 254 142 L 356 40" stroke="var(--line)" stroke-width="44"/>
+        <path d="M 356 244 L 472 244 L 472 40 L 356 40" stroke="var(--line)" stroke-width="44"/>
+        <path d="M 356 244 L 254 142 L 356 40" stroke="var(--bg)" stroke-width="38"/>
+        <path d="M 356 244 L 472 244 L 472 40 L 356 40" stroke="var(--bg)" stroke-width="38"/>
+      </g>
+      <path d="M 356 244 L 254 142" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 4"/>
+      <path d="M 254 142 L 310 86" fill="none" stroke="var(--good)" stroke-width="2.5" marker-end="url(#v1-f-arr-good)"/>
+      <path d="M 254 142 L 230 142" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+      <line x1="227" y1="130" x2="227" y2="154" stroke="var(--bad)" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="238" y1="142" x2="270" y2="142" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <path d="M 356 244 L 472 244 L 472 40 L 407 40" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#v1-f-arr-accent)"/>
+      <circle cx="305" cy="193" r="11" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.8"/>
+      <text x="305" y="197" font-size="11.5" font-weight="600" text-anchor="middle">0</text>
+      <circle cx="472" cy="244" r="11" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.8"/>
+      <text x="472" y="248" font-size="11.5" font-weight="600" text-anchor="middle">0</text>
+      <circle cx="472" cy="40" r="11" fill="var(--panel)" stroke="var(--accent)" stroke-width="1.8"/>
+      <text x="472" y="44" font-size="11.5" font-weight="600" text-anchor="middle">0</text>
+      <rect x="310" y="16" width="92" height="44" rx="10" fill="var(--panel)" stroke="var(--good)" stroke-width="2"/>
+      <path d="M 326 27 L 320 38 L 326 38 L 323 49 L 332 36 L 326 36 Z" fill="var(--good)"/>
+      <text x="365" y="35" font-size="12.5" font-weight="600" text-anchor="middle">charger</text>
+      <text x="365" y="51" font-size="11" class="good" font-weight="600" text-anchor="middle">reward 10</text>
+      <circle cx="356" cy="244" r="22" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>
+      <circle cx="356" cy="244" r="13" fill="color-mix(in srgb, var(--accent) 22%, var(--panel))" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M 347 237 A 11 11 0 0 1 365 237" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="356" cy="245" r="2.2" fill="var(--accent)"/>
+      <text x="356" y="284" font-size="12" font-weight="600" text-anchor="middle">junction</text>
+      <line x1="216" y1="68" x2="282" y2="114" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <rect x="12" y="22" width="204" height="82" rx="10" fill="var(--bg)" stroke="var(--good)" stroke-width="1.5"/>
+      <text x="24" y="43" font-size="11.5" font-weight="600" class="good">door open (half the time)</text>
+      <text x="24" y="63" font-size="11.5">rewards: 0, then 10</text>
+      <text x="24" y="84" font-size="11.5"><tspan class="muted">0.9 × 10 = </tspan><tspan font-weight="700">return 9</tspan></text>
+      <line x1="216" y1="146" x2="226" y2="146" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <rect x="12" y="126" width="204" height="72" rx="10" fill="var(--bg)" stroke="var(--bad)" stroke-width="1.5"/>
+      <text x="24" y="147" font-size="11.5" font-weight="600" class="bad">door closed (half the time)</text>
+      <text x="24" y="167" font-size="11.5">stops at the door</text>
+      <text x="24" y="186" font-size="11.5" font-weight="700">return 0</text>
+      <line x1="472" y1="134" x2="508" y2="134" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <rect x="508" y="88" width="180" height="92" rx="10" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="520" y="110" font-size="11.5" font-weight="600" class="accent">every time</text>
+      <text x="520" y="130" font-size="11.5">rewards: 0, 0, then 10</text>
+      <text x="520" y="150" font-size="11.5" class="muted">0.9 × 0.9 × 10</text>
+      <text x="520" y="169" font-size="11.5" font-weight="700">return 8.1</text>
+      <line x1="274" y1="264" x2="322" y2="224" stroke="var(--muted)" stroke-width="1.3"/>
+      <rect x="156" y="264" width="148" height="42" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>
+      <text x="230" y="281" font-size="11" class="muted" text-anchor="middle">left way</text>
+      <text x="230" y="298" font-size="12" font-weight="700" text-anchor="middle">average return 4.5</text>
+      <line x1="440" y1="264" x2="414" y2="244" stroke="var(--accent)" stroke-width="1.3"/>
+      <rect x="408" y="264" width="148" height="42" rx="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="482" y="281" font-size="11" class="muted" text-anchor="middle">right way</text>
+      <text x="482" y="298" font-size="12" font-weight="700" class="accent" text-anchor="middle">average return 8.1</text>
+    </svg>
+  </div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy">
+    <svg viewBox="0 0 680 198" role="img" aria-label="Two policies at the junction: a 50/50 policy averages the left way action value of 4.5 and right way action value of 8.1 to give value of the junction 6.3; always going right gives value of the junction 8.1.">
+      <defs>
+        <marker id="v1-p-arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--accent)"/>
+        </marker>
+        <marker id="v1-p-arr-good" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+          <path d="M 1 1 L 9 5 L 1 9 z" fill="var(--good)"/>
+        </marker>
+      </defs>
+      <rect x="12" y="12" width="406" height="174" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>
+      <text x="28" y="34" font-size="13" font-weight="700">50/50 policy</text>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 215 112 L 152 68" stroke="var(--line)" stroke-width="26"/>
+        <path d="M 215 112 L 278 112 L 278 68" stroke="var(--line)" stroke-width="26"/>
+        <path d="M 215 112 L 152 68" stroke="var(--panel)" stroke-width="22"/>
+        <path d="M 215 112 L 278 112 L 278 68" stroke="var(--panel)" stroke-width="22"/>
+        <path d="M 215 112 L 156 71" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#v1-p-arr-accent)"/>
+        <path d="M 215 112 L 278 112 L 278 73" stroke="var(--accent)" stroke-width="2.2" marker-end="url(#v1-p-arr-accent)"/>
+      </g>
+      <circle cx="215" cy="112" r="16" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>
+      <circle cx="215" cy="112" r="9.5" fill="color-mix(in srgb, var(--accent) 22%, var(--panel))" stroke="var(--accent)" stroke-width="1.6"/>
+      <path d="M 209 107 A 8 8 0 0 1 221 107" fill="none" stroke="var(--fg)" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="165" y="106" font-size="11" class="accent" font-weight="600" text-anchor="end">half</text>
+      <text x="252" y="134" font-size="11" class="accent" font-weight="600" text-anchor="middle">half</text>
+      <rect x="24" y="48" width="114" height="44" rx="8" fill="var(--panel)" stroke="var(--line)" stroke-width="1.3"/>
+      <text x="81" y="65" font-size="11" class="muted" text-anchor="middle">left way</text>
+      <text x="81" y="82" font-size="11.5" font-weight="700" text-anchor="middle">action value 4.5</text>
+      <rect x="296" y="48" width="110" height="44" rx="8" fill="var(--panel)" stroke="var(--line)" stroke-width="1.3"/>
+      <text x="351" y="65" font-size="11" class="muted" text-anchor="middle">right way</text>
+      <text x="351" y="82" font-size="11.5" font-weight="700" text-anchor="middle">action value 8.1</text>
+      <rect x="105" y="140" width="220" height="36" rx="8" fill="color-mix(in srgb, var(--accent) 10%, var(--panel))" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="215" y="156" font-size="11.5" font-weight="700" text-anchor="middle">value of the junction: 6.3</text>
+      <text x="215" y="170" font-size="10.5" class="muted" text-anchor="middle">(4.5 + 8.1) / 2 = 6.3</text>
+      <rect x="432" y="12" width="236" height="174" rx="10" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>
+      <text x="448" y="34" font-size="13" font-weight="700">Always go right</text>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.35">
+        <path d="M 546 108 L 494 70" stroke="var(--line)" stroke-width="24"/>
+        <path d="M 546 108 L 494 70" stroke="var(--panel)" stroke-width="20"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M 546 108 L 604 108 L 604 68" stroke="var(--line)" stroke-width="24"/>
+        <path d="M 546 108 L 604 108 L 604 68" stroke="var(--panel)" stroke-width="20"/>
+        <path d="M 546 108 L 604 108 L 604 72" stroke="var(--good)" stroke-width="2.5" marker-end="url(#v1-p-arr-good)"/>
+      </g>
+      <circle cx="546" cy="108" r="16" fill="var(--panel)" stroke="var(--good)" stroke-width="2"/>
+      <circle cx="546" cy="108" r="9.5" fill="color-mix(in srgb, var(--good) 20%, var(--panel))" stroke="var(--good)" stroke-width="1.6"/>
+      <path d="M 540 103 A 8 8 0 0 1 552 103" fill="none" stroke="var(--fg)" stroke-width="1.6" stroke-linecap="round"/>
+      <text x="476" y="72" font-size="11.5" class="muted" text-anchor="end">4.5</text>
+      <text x="626" y="72" font-size="12" class="good" font-weight="700" text-anchor="start">8.1</text>
+      <rect x="452" y="140" width="196" height="36" rx="8" fill="color-mix(in srgb, var(--good) 12%, var(--panel))" stroke="var(--good)" stroke-width="1.5"/>
+      <text x="550" y="162" font-size="11.5" font-weight="700" text-anchor="middle">value of the junction: 8.1</text>
+    </svg>
+  </div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V1-check-q">
+    <h3>Check</h3>
+    <p id="V1-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+</section>
+</div><label class="note" for="note-B"><span>Where did Version B lose or confuse you? <em>optional</em></span><textarea id="note-B" rows="2" data-note="B" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-C" data-letter="C" hidden><header class="lesson-head"><span class="lesson-tag">Version C</span></header><div class="lesson-body"><section class="variant" data-variant="V6">
+<style>
+[data-variant="V6"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V6"] p { margin: 0 0 .6rem; }
+[data-variant="V6"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V6"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V6"] .beat[hidden] { display: none; }
+[data-variant="V6"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V6"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V6"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V6"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V6"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V6"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V6"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V6"] .pic:empty { display: none; }
+[data-variant="V6"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V6"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V6"] .cont:focus-visible, [data-variant="V6"] .opt:focus-visible, [data-variant="V6"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V6"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V6"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V6"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V6"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V6"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V6"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V6"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V6"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V6"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V6"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V6"] .beat { transition: none; } }
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting"></div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures"></div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy"></div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V6-check-q">
+    <h3>Check</h3>
+    <p id="V6-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+</section>
+</div><label class="note" for="note-C"><span>Where did Version C lose or confuse you? <em>optional</em></span><textarea id="note-C" rows="2" data-note="C" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-D" data-letter="D" hidden><header class="lesson-head"><span class="lesson-tag">Version D</span></header><div class="lesson-body"><section class="variant" data-variant="V3">
+<style>
+[data-variant="V3"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V3"] p { margin: 0 0 .6rem; }
+[data-variant="V3"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V3"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V3"] .beat[hidden] { display: none; }
+[data-variant="V3"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V3"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V3"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V3"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V3"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V3"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V3"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V3"] .pic:empty { display: none; }
+[data-variant="V3"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V3"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V3"] .cont:focus-visible, [data-variant="V3"] .opt:focus-visible, [data-variant="V3"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V3"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V3"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V3"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V3"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V3"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V3"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V3"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V3"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V3"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V3"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V3"] .pic svg { display: block; width: 100%; height: auto; font-family: inherit; }
+[data-variant="V3"] .pic .cap { margin: 0 0 .4rem; font-size: .92rem; color: var(--muted); }
+[data-variant="V3"] .pic text { fill: var(--fg); font-size: 13px; }
+[data-variant="V3"] .pic .mu { fill: var(--muted); }
+[data-variant="V3"] .pic .bdc { fill: var(--bad); }
+[data-variant="V3"] .pic .bd { font-weight: 700; }
+[data-variant="V3"] .pic .nw { font-weight: 400; }
+[data-variant="V3"] .pic .lg { font-size: 15px; }
+[data-variant="V3"] .pic .big { font-size: 24px; font-weight: 700; }
+[data-variant="V3"] .pic .sm { font-size: 11px; }
+[data-variant="V3"] .pic .st { font-size: 12px; }
+[data-variant="V3"] .pnl { fill: var(--panel); stroke: color-mix(in srgb, var(--fg) 22%, transparent); stroke-width: 1.2; }
+[data-variant="V3"] .tr { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V3"] .tr2 { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V3"] .chv { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V3"] .chm { fill: none; stroke: var(--muted); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V3"] .rbx { fill: color-mix(in srgb, var(--accent) 8%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+[data-variant="V3"] .brc { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V3"] .bat { fill: none; stroke: var(--bad); stroke-width: 1.2; stroke-linecap: round; }
+[data-variant="V3"] .coin { fill: color-mix(in srgb, var(--accent) 25%, var(--panel)); stroke: var(--accent); stroke-width: 1.2; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V3"] .beat { transition: none; } }
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting"><p class="cap">Look at the two ways from the junction to the charger: the left way passes a door, and the right way takes one more step.</p><svg viewBox="0 0 680 300" role="img" aria-label="The robot stands at the junction. The left way passes a door and reaches the charger in two steps. The right way reaches the charger in three steps."><defs><g id="V3-map"><path d="M60 80L28 46L60 12M60 80L96 68L96 30L60 12" style="fill:none;stroke:color-mix(in srgb,var(--line),var(--muted) 20%);stroke-width:14;stroke-linecap:round;stroke-linejoin:round"/><circle cx="60" cy="80" r="3" style="fill:none;stroke:var(--muted);stroke-width:1"/><g style="fill:var(--muted)"><circle cx="28" cy="46" r="1.8"/><circle cx="96" cy="68" r="1.8"/><circle cx="96" cy="30" r="1.8"/></g><rect x="50" y="1" width="20" height="12" rx="3" style="fill:var(--panel);stroke:var(--fg);stroke-width:1.4"/><path d="M61.5 3L56.5 7.6H60L58.5 11L63.5 6.4H60Z" style="fill:var(--good)"/></g><g id="V3-bot"><circle r="7" style="fill:var(--panel);stroke:var(--fg);stroke-width:1.5"/><path d="M-4.6-3.4A5.6 5.6 0 0 1 4.6-3.4" style="fill:none;stroke:var(--fg);stroke-width:1.1"/><circle cy="1" r="2.2" style="fill:var(--accent)"/></g><g id="V3-do" transform="translate(44 29) rotate(43)"><line x1="-7" x2="-7" y2="-12" style="stroke:var(--fg);stroke-width:2.4;stroke-linecap:round"/></g><g id="V3-dc" transform="translate(44 29) rotate(43)"><line x1="-8" x2="8" style="stroke:var(--bad);stroke-width:3;stroke-linecap:round"/></g><g id="V3-dm" transform="translate(44 29) rotate(43)"><line x1="-7" x2="7" style="stroke:var(--fg);stroke-width:2.4;stroke-dasharray:3 2"/></g></defs><rect class="pnl" x=".6" y=".6" width="678.8" height="298.8" rx="12"/><g transform="translate(184 34) scale(2.6)"><use href="#V3-map"/><use href="#V3-dm"/><path class="chm" d="M-2.5-3L1.5 0-2.5 3" transform="translate(44 63) rotate(-133.3)"/><path class="chm" d="M-2.5-3L1.5 0-2.5 3" transform="translate(78 74) rotate(-18.4)"/><use href="#V3-bot" x="60" y="80"/></g><text x="380" y="56" class="lg">charger (reward 10)</text><text x="270" y="100" text-anchor="end" class="lg">door</text><text x="270" y="118" text-anchor="end" class="mu">open half the time</text><text x="262" y="208" text-anchor="end" class="lg bd">left way</text><text x="462" y="170" class="lg bd">right way</text><text x="340" y="288" text-anchor="middle" class="lg">robot at the junction</text></svg></div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures"><p class="cap">Each row is one possible future. The reward for each step is under its frame, the return is at the end of the row, and the far right averages the futures of each way.</p><svg viewBox="0 0 680 406" role="img" aria-label="Three possible futures. Left way with the door open: rewards 0 then 10, return 9. Left way with the door closed: reward 0, then the battery is empty, return 0. Right way: rewards 0, 0, then 10, return 8.1. Left way's average return is 4.5, right way's is 8.1.">
+<text x="0" y="13" class="bd">Left way, door open <tspan class="mu nw">(half the time)</tspan></text>
+<svg x="0" y="20" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-do"/><use href="#V3-bot" x="60" y="80"/><text class="st mu" x="6" y="14">start</text></svg>
+<svg x="120" y="20" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-do"/><path class="tr" d="M60 80L28 46"/><use href="#V3-bot" x="28" y="46"/><text class="st mu" x="6" y="14">step 1</text></svg>
+<svg x="240" y="20" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-do"/><path class="tr" d="M60 80L28 46L60 12"/><use href="#V3-bot" x="60" y="19"/><text class="st mu" x="6" y="14">step 2</text></svg>
+<text x="176" y="119" text-anchor="middle" class="bd">reward 0</text><text x="296" y="119" text-anchor="middle" class="bd">reward 10</text>
+<path class="brc" d="M356 62H472M467 57.5l5 4.5-5 4.5"/>
+<rect class="rbx" x="480" y="20" width="92" height="84" rx="8"/><text x="526" y="40" text-anchor="middle" class="mu">return</text><text x="526" y="72" text-anchor="middle" class="big">9</text><text x="526" y="94" text-anchor="middle" class="sm mu">0.9 × 10</text>
+<text x="0" y="153" class="bd">Left way, door closed <tspan class="mu nw">(half the time)</tspan></text>
+<svg x="0" y="160" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dc"/><use href="#V3-bot" x="60" y="80"/><text class="st mu" x="6" y="14">start</text></svg>
+<svg x="120" y="160" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dc"/><path class="tr" d="M60 80L28 46"/><use href="#V3-bot" x="28" y="46"/><text class="st mu" x="6" y="14">step 1</text></svg>
+<svg x="240" y="160" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dc"/><path class="tr" d="M60 80L28 46"/><use href="#V3-bot" x="28" y="46" opacity=".4"/><rect class="bat" x="5" y="42" width="11" height="7" rx="1.5"/><path class="bat" d="M17.6 44.4v2.2"/></svg>
+<text x="176" y="259" text-anchor="middle" class="bd">reward 0</text><text x="296" y="259" text-anchor="middle" class="bd bdc">battery empty</text>
+<path class="brc" d="M356 202H472M467 197.5l5 4.5-5 4.5"/>
+<rect class="rbx" x="480" y="160" width="92" height="84" rx="8"/><text x="526" y="180" text-anchor="middle" class="mu">return</text><text x="526" y="212" text-anchor="middle" class="big">0</text>
+<path class="brc" d="M580 22Q588 22 588 32V122Q588 132 596 132Q588 132 588 142V232Q588 242 580 242"/>
+<text x="638" y="122" text-anchor="middle">average</text><text x="638" y="138" text-anchor="middle">return</text><text x="638" y="168" text-anchor="middle" class="big">4.5</text><text x="638" y="188" text-anchor="middle" class="sm mu">half 9, half 0</text>
+<text x="0" y="293" class="bd">Right way <tspan class="mu nw">(every time)</tspan></text>
+<svg x="0" y="300" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dm"/><use href="#V3-bot" x="60" y="80"/><text class="st mu" x="6" y="14">start</text></svg>
+<svg x="120" y="300" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dm"/><path class="tr" d="M60 80L96 68"/><use href="#V3-bot" x="96" y="68"/><text class="st mu" x="6" y="14">step 1</text></svg>
+<svg x="240" y="300" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dm"/><path class="tr" d="M60 80L96 68L96 30"/><use href="#V3-bot" x="96" y="30"/><text class="st mu" x="6" y="14">step 2</text></svg>
+<svg x="360" y="300" width="112" height="84" viewBox="0 0 120 90"><rect class="pnl" x=".6" y=".6" width="118.8" height="88.8" rx="8"/><use href="#V3-map"/><use href="#V3-dm"/><path class="tr" d="M60 80L96 68L96 30L60 12"/><use href="#V3-bot" x="60" y="19"/><text class="st mu" x="6" y="14">step 3</text></svg>
+<text x="176" y="399" text-anchor="middle" class="bd">reward 0</text><text x="296" y="399" text-anchor="middle" class="bd">reward 0</text><text x="416" y="399" text-anchor="middle" class="bd">reward 10</text>
+<rect class="rbx" x="480" y="300" width="92" height="84" rx="8"/><text x="526" y="320" text-anchor="middle" class="mu">return</text><text x="526" y="352" text-anchor="middle" class="big">8.1</text><text x="526" y="374" text-anchor="middle" class="sm mu">0.9 × 0.9 × 10</text>
+<path class="brc" d="M580 302Q588 302 588 312V332Q588 342 596 342Q588 342 588 352V372Q588 382 580 382"/>
+<text x="638" y="330" text-anchor="middle">average</text><text x="638" y="346" text-anchor="middle">return</text><text x="638" y="376" text-anchor="middle" class="big">8.1</text><text x="638" y="394" text-anchor="middle" class="sm mu">every time</text>
+</svg></div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy"><p class="cap">The action values are the same in both panels. Look at how the policy changes the value of the junction.</p><svg viewBox="0 0 680 300" role="img" aria-label="Two policies. Flip a coin: left way action value 4.5, right way action value 8.1, value of the junction 6.3. Always go right: value of the junction 8.1.">
+<g><rect class="pnl" x=".6" y=".6" width="332.8" height="298.8" rx="12"/><text x="167" y="28" text-anchor="middle" class="lg bd">Policy: flip a coin</text><text x="12" y="52" class="mu">left way</text><text x="12" y="70" class="bd">action value 4.5</text><text x="322" y="52" text-anchor="end" class="mu">right way</text><text x="322" y="70" text-anchor="end" class="bd">action value 8.1</text><g transform="translate(47 56) scale(2)"><use href="#V3-map"/><use href="#V3-dm"/><path class="tr2" d="M60 80L28 46L60 12M60 80L96 68L96 30L60 12"/><path class="chv" d="M-2.5-3L1.5 0-2.5 3" transform="translate(44 63) rotate(-133.3)"/><path class="chv" d="M-2.5-3L1.5 0-2.5 3" transform="translate(78 74) rotate(-18.4)"/><use href="#V3-bot" x="60" y="80"/><circle class="coin" cx="60" cy="61" r="4.5"/><path class="chm" d="M53.5 57.5q-1.6 3.5 0 7M66.5 57.5q1.6 3.5 0 7"/></g><text x="167" y="158" text-anchor="middle" class="bd">50/50</text><rect class="rbx" x="20" y="240" width="294" height="50" rx="8"/><text x="167" y="259" text-anchor="middle" class="mu">value of the junction</text><text x="167" y="281" text-anchor="middle" class="lg bd">(4.5 + 8.1) / 2 = 6.3</text></g>
+<g transform="translate(346 0)"><rect class="pnl" x=".6" y=".6" width="332.8" height="298.8" rx="12"/><text x="167" y="28" text-anchor="middle" class="lg bd">Policy: always go right</text><g opacity=".45"><text x="12" y="52" class="mu">left way</text><text x="12" y="70" class="bd">action value 4.5</text></g><text x="322" y="52" text-anchor="end" class="mu">right way</text><text x="322" y="70" text-anchor="end" class="bd">action value 8.1</text><g transform="translate(47 56) scale(2)"><use href="#V3-map"/><use href="#V3-dm"/><path class="tr2" d="M60 80L96 68L96 30L60 12"/><path class="chv" d="M-2.5-3L1.5 0-2.5 3" transform="translate(78 74) rotate(-18.4)"/><use href="#V3-bot" x="60" y="80"/></g><rect class="rbx" x="20" y="240" width="294" height="50" rx="8"/><text x="167" y="259" text-anchor="middle" class="mu">value of the junction</text><text x="167" y="281" text-anchor="middle" class="lg bd">8.1</text></g>
+</svg></div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V3-check-q">
+    <h3>Check</h3>
+    <p id="V3-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+</section>
+</div><label class="note" for="note-D"><span>Where did Version D lose or confuse you? <em>optional</em></span><textarea id="note-D" rows="2" data-note="D" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-E" data-letter="E" hidden><header class="lesson-head"><span class="lesson-tag">Version E</span></header><div class="lesson-body"><section class="variant" data-variant="V5">
+<style>
+[data-variant="V5"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V5"] p { margin: 0 0 .6rem; }
+[data-variant="V5"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V5"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V5"] .beat[hidden] { display: none; }
+[data-variant="V5"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V5"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V5"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V5"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V5"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V5"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V5"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V5"] .pic:empty { display: none; }
+[data-variant="V5"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V5"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V5"] .cont:focus-visible, [data-variant="V5"] .opt:focus-visible, [data-variant="V5"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V5"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V5"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V5"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V5"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V5"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V5"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V5"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V5"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V5"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V5"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+[data-variant="V5"] .v5-card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+[data-variant="V5"] .v5-svg { display: block; width: 100%; height: auto; font-family: inherit; }
+[data-variant="V5"] .v5-wall { fill: none; stroke: var(--line); stroke-width: 34; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V5"] .v5-floor { fill: none; stroke: var(--bg); stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V5"] .v5-center { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V5"] .v5-hi { fill: none; stroke-width: 30; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .25s ease; }
+[data-variant="V5"] .v5-hi-l { stroke: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+[data-variant="V5"] .v5-hi-l.is-bad { stroke: color-mix(in srgb, var(--bad) 15%, var(--bg)); }
+[data-variant="V5"] .v5-hi-r { stroke: color-mix(in srgb, var(--good) 16%, var(--bg)); }
+[data-variant="V5"] .v5-hi.is-on { opacity: 1; }
+[data-variant="V5"] .v5-pad { fill: var(--panel); stroke: var(--line); stroke-width: 1.8; }
+[data-variant="V5"] .v5-step { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+[data-variant="V5"] .v5-step-t { fill: var(--muted); font-size: 11px; font-weight: 600; }
+[data-variant="V5"] .v5-chg-pad { fill: color-mix(in srgb, var(--good) 14%, var(--panel)); stroke: var(--good); stroke-width: 2; }
+[data-variant="V5"] .v5-dock { fill: var(--fg); }
+[data-variant="V5"] .v5-bolt { fill: var(--good); }
+[data-variant="V5"] .v5-pill { fill: color-mix(in srgb, var(--good) 14%, var(--panel)); stroke: var(--good); stroke-width: 1.5; }
+[data-variant="V5"] .v5-pill-t { fill: var(--fg); font-size: 12px; font-weight: 700; }
+[data-variant="V5"] .v5-lbl { fill: var(--fg); font-size: 13px; font-weight: 600; }
+[data-variant="V5"] .v5-sub { fill: var(--muted); font-size: 11.5px; }
+[data-variant="V5"] .v5-jamb { stroke: var(--fg); stroke-width: 3.5; stroke-linecap: round; }
+[data-variant="V5"] .v5-arc { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 3; }
+[data-variant="V5"] .v5-leaf { stroke: var(--fg); stroke-width: 4; stroke-linecap: round; }
+[data-variant="V5"] .v5-leaf.is-open { stroke: var(--good); }
+[data-variant="V5"] .v5-leaf.is-closed { stroke: var(--bad); }
+[data-variant="V5"] .v5-rob-body { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+[data-variant="V5"] .v5-rob-bump { fill: none; stroke: var(--panel); stroke-width: 2; stroke-linecap: round; }
+[data-variant="V5"] .v5-rob-dot { fill: var(--panel); }
+[data-variant="V5"] .v5-box { fill: var(--bg); stroke: var(--line); stroke-width: 1.4; }
+[data-variant="V5"] .v5-box-good { fill: color-mix(in srgb, var(--good) 11%, var(--panel)); stroke: var(--good); stroke-width: 1.8; }
+[data-variant="V5"] .v5-box-acc { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.8; }
+[data-variant="V5"] .v5-box-bad { fill: color-mix(in srgb, var(--bad) 9%, var(--panel)); stroke: color-mix(in srgb, var(--bad) 55%, var(--line)); stroke-width: 1.4; }
+[data-variant="V5"] .v5-tag { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); stroke: var(--accent); stroke-width: 1.3; }
+[data-variant="V5"] .v5-tag-t { fill: var(--accent); font-size: 11px; font-weight: 700; }
+[data-variant="V5"] .v5-big { fill: var(--fg); font-size: 19px; font-weight: 700; }
+[data-variant="V5"] .v5-big-good { fill: var(--good); font-size: 19px; font-weight: 700; }
+[data-variant="V5"] .v5-big-acc { fill: var(--accent); font-size: 19px; font-weight: 700; }
+[data-variant="V5"] .v5-kicker { fill: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+[data-variant="V5"] .v5-tok-c { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+[data-variant="V5"] .v5-tok-c.is-good { fill: var(--good); }
+[data-variant="V5"] .v5-tok-c.is-zero { fill: var(--panel); stroke: var(--bad); stroke-width: 2; }
+[data-variant="V5"] .v5-tok-t { fill: var(--panel); font-weight: 700; }
+[data-variant="V5"] .v5-tok-t.is-zero { fill: var(--bad); }
+[data-variant="V5"] .v5-fade { opacity: 0; transition: opacity .35s ease; }
+[data-variant="V5"] .v5-fade.is-on { opacity: 1; }
+[data-variant="V5"] .v5-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .55rem .8rem; border-top: 1px solid var(--line); background: var(--bg); }
+[data-variant="V5"] .v5-btn { font: inherit; font-size: .9rem; font-weight: 600; padding: .35rem .85rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+[data-variant="V5"] .v5-btn-pri { border-color: var(--accent); background: var(--accent); color: var(--panel); }
+[data-variant="V5"] .v5-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V5"] .v5-status { flex: 1 1 220px; font-size: .88rem; color: var(--muted); min-height: 1.4em; margin: 0; }
+[data-variant="V5"] .v5-panel-bg { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+[data-variant="V5"] .v5-arrow-acc { fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; }
+[data-variant="V5"] .v5-arrow-good { fill: none; stroke: var(--good); stroke-width: 4.2; stroke-linecap: round; }
+[data-variant="V5"] .v5-arrow-off { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 4 4; opacity: .45; stroke-linecap: round; }
+[data-variant="V5"] .v5-gauge { stroke: var(--line); stroke-width: 4; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) {
+  [data-variant="V5"] .beat,
+  [data-variant="V5"] .v5-hi,
+  [data-variant="V5"] .v5-fade { transition: none; }
+}
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting">
+    <div class="v5-card">
+      <svg class="v5-svg" viewBox="0 0 640 272" role="img" aria-label="Floor plan showing the robot at the junction with two ways to the charger: the left way has a door and reaches the charger after one step of 0; the right way has two steps of 0 and no door; the charger gives a reward of 10.">
+        <text x="18" y="26" class="v5-sub">each step: 0, charger: 10</text>
+        <path class="v5-wall" d="M320 214 L208 131 L320 48 L432 92 L432 170 Z"/>
+        <path class="v5-floor" d="M320 214 L208 131 L320 48 L432 92 L432 170 Z"/>
+        <path class="v5-center" d="M320 214 L208 131 L320 48"/>
+        <path class="v5-center" d="M320 214 L432 170 L432 92 L320 48"/>
+        <rect x="302" y="18" width="36" height="8" rx="3" class="v5-dock"/>
+        <circle cx="320" cy="48" r="20" class="v5-chg-pad"/>
+        <path class="v5-bolt" d="M322 38 L314 49 H320 L318 58 L326 47 H320 Z"/>
+        <text x="288" y="52" text-anchor="end" class="v5-lbl">charger</text>
+        <rect x="352" y="36" width="82" height="24" rx="12" class="v5-pill"/>
+        <text x="393" y="48" dy=".35em" text-anchor="middle" class="v5-pill-t">reward 10</text>
+        <path class="v5-arc" d="M223 131 A30 30 0 0 0 193 101"/>
+        <line x1="188" y1="131" x2="195" y2="131" class="v5-jamb"/>
+        <line x1="221" y1="131" x2="228" y2="131" class="v5-jamb"/>
+        <line x1="193" y1="131" x2="223" y2="131" class="v5-leaf" transform="rotate(-42 193 131)"/>
+        <circle cx="232" cy="149" r="10.5" class="v5-step"/>
+        <text x="232" y="149" dy=".35em" text-anchor="middle" class="v5-step-t">0</text>
+        <circle cx="432" cy="170" r="10.5" class="v5-step"/>
+        <text x="432" y="170" dy=".35em" text-anchor="middle" class="v5-step-t">0</text>
+        <circle cx="432" cy="92" r="10.5" class="v5-step"/>
+        <text x="432" y="92" dy=".35em" text-anchor="middle" class="v5-step-t">0</text>
+        <text x="166" y="88" text-anchor="end" class="v5-lbl">left way</text>
+        <text x="176" y="135" text-anchor="end" class="v5-lbl">door</text>
+        <text x="472" y="135" text-anchor="start" class="v5-lbl">right way</text>
+        <circle cx="320" cy="214" r="21" class="v5-pad"/>
+        <g transform="translate(320,214)">
+          <circle r="13" class="v5-rob-body"/>
+          <path d="M-8.5 -5.5 A10 10 0 0 1 8.5 -5.5" class="v5-rob-bump"/>
+          <circle cy="1.5" r="2.5" class="v5-rob-dot"/>
+        </g>
+        <text x="320" y="182" text-anchor="middle" class="v5-sub">robot</text>
+        <text x="320" y="253" text-anchor="middle" class="v5-lbl">junction</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures">
+    <div class="v5-card v5-futures">
+      <svg class="v5-svg" viewBox="0 0 640 298" role="img" aria-label="Animated floor plan showing the reward of 10 pulled back by gamma equals 0.9: left way gives 9 when the door is open and 0 when closed, for an average return of 4.5; right way shrinks 10 twice to 8.1 every time.">
+        <path class="v5-wall" d="M320 212 L208 131 L320 48 L432 92 L432 166 Z"/>
+        <path class="v5-floor" d="M320 212 L208 131 L320 48 L432 92 L432 166 Z"/>
+        <path class="v5-hi v5-hi-l" d="M320 212 L208 131 L320 48"/>
+        <path class="v5-hi v5-hi-r" d="M320 212 L432 166 L432 92 L320 48"/>
+        <path class="v5-center" d="M320 212 L208 131 L320 48"/>
+        <path class="v5-center" d="M320 212 L432 166 L432 92 L320 48"/>
+        <rect x="302" y="18" width="36" height="8" rx="3" class="v5-dock"/>
+        <circle cx="320" cy="48" r="20" class="v5-chg-pad"/>
+        <path class="v5-bolt" d="M322 38 L314 49 H320 L318 58 L326 47 H320 Z"/>
+        <text x="288" y="52" text-anchor="end" class="v5-lbl">charger</text>
+        <rect x="350" y="36" width="44" height="24" rx="12" class="v5-pill"/>
+        <text x="372" y="48" dy=".35em" text-anchor="middle" class="v5-pill-t">10</text>
+        <path class="v5-arc" d="M223 131 A30 30 0 0 0 193 101"/>
+        <line x1="188" y1="131" x2="195" y2="131" class="v5-jamb"/>
+        <line x1="221" y1="131" x2="228" y2="131" class="v5-jamb"/>
+        <line x1="193" y1="131" x2="223" y2="131" class="v5-leaf v5-door-leaf" transform="rotate(-42 193 131)"/>
+        <circle cx="432" cy="166" r="9.5" class="v5-step"/>
+        <text x="432" y="166" dy=".35em" text-anchor="middle" class="v5-step-t">0</text>
+        <circle cx="432" cy="92" r="9.5" class="v5-step"/>
+        <text x="432" y="92" dy=".35em" text-anchor="middle" class="v5-step-t">0</text>
+        <g class="v5-fade v5-g-l">
+          <rect x="234" y="119" width="46" height="22" rx="11" class="v5-tag"/>
+          <text x="257" y="130" dy=".35em" text-anchor="middle" class="v5-tag-t">× 0.9</text>
+        </g>
+        <g class="v5-fade v5-g-r1">
+          <rect x="362" y="81" width="46" height="22" rx="11" class="v5-tag"/>
+          <text x="385" y="92" dy=".35em" text-anchor="middle" class="v5-tag-t">× 0.9</text>
+        </g>
+        <g class="v5-fade v5-g-r2">
+          <rect x="362" y="155" width="46" height="22" rx="11" class="v5-tag"/>
+          <text x="385" y="166" dy=".35em" text-anchor="middle" class="v5-tag-t">× 0.9</text>
+        </g>
+        <text x="16" y="42" class="v5-lbl">left way</text>
+        <g class="v5-fade v5-c-lo">
+          <rect x="16" y="54" width="146" height="52" rx="9" class="v5-box"/>
+          <text x="26" y="73" class="v5-sub">door open (half)</text>
+          <text x="26" y="95" class="v5-lbl">0.9 × 10 = 9</text>
+        </g>
+        <g class="v5-fade v5-c-lc">
+          <rect x="16" y="116" width="146" height="52" rx="9" class="v5-box-bad"/>
+          <text x="26" y="135" class="v5-sub">door closed (half)</text>
+          <text x="26" y="157" class="v5-lbl">return = 0</text>
+        </g>
+        <text x="478" y="42" class="v5-lbl">right way</text>
+        <g class="v5-fade v5-c-r">
+          <rect x="478" y="54" width="146" height="72" rx="9" class="v5-box-good"/>
+          <text x="488" y="73" class="v5-sub">every time</text>
+          <text x="488" y="95" class="v5-sub">0.9 × 0.9 × 10</text>
+          <text x="488" y="115" class="v5-lbl">= 8.1</text>
+        </g>
+        <circle cx="320" cy="212" r="21" class="v5-pad"/>
+        <text x="320" y="250" text-anchor="middle" class="v5-lbl">junction</text>
+        <g class="v5-fade v5-avg">
+          <line x1="256" y1="254" x2="298" y2="224" stroke="var(--accent)" stroke-width="1.6"/>
+          <rect x="120" y="232" width="136" height="54" rx="10" class="v5-box-acc"/>
+          <text x="188" y="250" text-anchor="middle" class="v5-kicker">average return</text>
+          <text x="188" y="274" text-anchor="middle" class="v5-big-acc">4.5</text>
+          <line x1="384" y1="254" x2="342" y2="224" stroke="var(--good)" stroke-width="1.8"/>
+          <rect x="384" y="232" width="136" height="54" rx="10" class="v5-box-good"/>
+          <text x="452" y="250" text-anchor="middle" class="v5-kicker">average return</text>
+          <text x="452" y="274" text-anchor="middle" class="v5-big-good">8.1</text>
+        </g>
+        <g class="v5-robot" transform="translate(320,212)">
+          <circle r="13" class="v5-rob-body"/>
+          <path d="M-8.5 -5.5 A10 10 0 0 1 8.5 -5.5" class="v5-rob-bump"/>
+          <circle cy="1.5" r="2.5" class="v5-rob-dot"/>
+        </g>
+        <g class="v5-tok" transform="translate(320,48)" opacity="0">
+          <circle class="v5-tok-c" r="22"/>
+          <text class="v5-tok-t" dy=".35em" text-anchor="middle" font-size="14">10</text>
+        </g>
+      </svg>
+      <div class="v5-bar">
+        <button type="button" class="v5-btn v5-btn-pri v5-play">Play</button>
+        <button type="button" class="v5-btn v5-replay">Replay</button>
+        <p class="v5-status" aria-live="polite">Press Play to watch the robot try each way and see the 10 pulled back by γ = 0.9.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy">
+    <div class="v5-card">
+      <svg class="v5-svg" viewBox="0 0 640 274" role="img" aria-label="Comparison of two policies from the junction: a 50/50 policy weights the left action value 4.5 and right action value 8.1 equally, giving a value of the junction of 6.3; an always right policy puts all weight on 8.1, giving a value of the junction of 8.1.">
+        <defs>
+          <marker id="v5-p-acc" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="var(--accent)"/>
+          </marker>
+          <marker id="v5-p-good" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="var(--good)"/>
+          </marker>
+          <marker id="v5-p-off" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M1 1.5 L8.5 5 L1 8.5 Z" fill="var(--muted)"/>
+          </marker>
+        </defs>
+        <rect x="12" y="12" width="300" height="250" rx="10" class="v5-panel-bg"/>
+        <text x="162" y="35" text-anchor="middle" class="v5-lbl">50/50 policy</text>
+        <rect x="26" y="48" width="124" height="48" rx="9" class="v5-box"/>
+        <text x="88" y="65" text-anchor="middle" class="v5-sub">left action value</text>
+        <text x="88" y="86" text-anchor="middle" class="v5-lbl">4.5</text>
+        <rect x="174" y="48" width="124" height="48" rx="9" class="v5-box"/>
+        <text x="236" y="65" text-anchor="middle" class="v5-sub">right action value</text>
+        <text x="236" y="86" text-anchor="middle" class="v5-lbl">8.1</text>
+        <path d="M88 96 C88 124 134 128 144 148" class="v5-arrow-acc" marker-end="url(#v5-p-acc)"/>
+        <path d="M236 96 C236 124 190 128 180 148" class="v5-arrow-acc" marker-end="url(#v5-p-acc)"/>
+        <text x="90" y="132" text-anchor="end" class="v5-sub">half</text>
+        <text x="234" y="132" text-anchor="start" class="v5-sub">half</text>
+        <rect x="64" y="152" width="196" height="54" rx="10" class="v5-box-acc"/>
+        <text x="162" y="171" text-anchor="middle" class="v5-kicker">value of the junction</text>
+        <text x="162" y="195" text-anchor="middle" class="v5-big-acc">6.3</text>
+        <text x="162" y="224" text-anchor="middle" class="v5-sub">(4.5 + 8.1) / 2 = 6.3</text>
+        <text x="72" y="246" text-anchor="end" class="v5-sub">4.5</text>
+        <line x1="82" y1="242" x2="242" y2="242" class="v5-gauge"/>
+        <circle cx="162" cy="242" r="6" fill="var(--accent)"/>
+        <text x="252" y="246" text-anchor="start" class="v5-sub">8.1</text>
+
+        <rect x="328" y="12" width="300" height="250" rx="10" class="v5-panel-bg"/>
+        <text x="478" y="35" text-anchor="middle" class="v5-lbl">Always right policy</text>
+        <g opacity="0.52">
+          <rect x="342" y="48" width="124" height="48" rx="9" class="v5-box"/>
+          <text x="404" y="65" text-anchor="middle" class="v5-sub">left action value</text>
+          <text x="404" y="86" text-anchor="middle" class="v5-lbl">4.5</text>
+        </g>
+        <rect x="490" y="48" width="124" height="48" rx="9" class="v5-box-good"/>
+        <text x="552" y="65" text-anchor="middle" class="v5-sub">right action value</text>
+        <text x="552" y="86" text-anchor="middle" class="v5-lbl">8.1</text>
+        <path d="M404 96 C404 124 450 128 460 148" class="v5-arrow-off" marker-end="url(#v5-p-off)"/>
+        <path d="M552 96 C552 124 506 128 496 148" class="v5-arrow-good" marker-end="url(#v5-p-good)"/>
+        <text x="406" y="132" text-anchor="end" class="v5-sub">never</text>
+        <text x="550" y="132" text-anchor="start" class="v5-lbl" style="fill:var(--good)">always</text>
+        <rect x="380" y="152" width="196" height="54" rx="10" class="v5-box-good"/>
+        <text x="478" y="171" text-anchor="middle" class="v5-kicker">value of the junction</text>
+        <text x="478" y="195" text-anchor="middle" class="v5-big-good">8.1</text>
+        <text x="478" y="224" text-anchor="middle" class="v5-sub">takes right way every time</text>
+        <text x="388" y="246" text-anchor="end" class="v5-sub">4.5</text>
+        <line x1="398" y1="242" x2="558" y2="242" class="v5-gauge"/>
+        <circle cx="558" cy="242" r="6" fill="var(--good)"/>
+        <text x="568" y="246" text-anchor="start" class="v5-sub">8.1</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V5-check-q">
+    <h3>Check</h3>
+    <p id="V5-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant="V5"]');
+  if (!sec) return;
+  var box = sec.querySelector('.v5-futures');
+  if (!box) return;
+  var playBtn = box.querySelector('.v5-play');
+  var replayBtn = box.querySelector('.v5-replay');
+  var statusEl = box.querySelector('.v5-status');
+  var robot = box.querySelector('.v5-robot');
+  var door = box.querySelector('.v5-door-leaf');
+  var hiL = box.querySelector('.v5-hi-l');
+  var hiR = box.querySelector('.v5-hi-r');
+  var gL = box.querySelector('.v5-g-l');
+  var gR1 = box.querySelector('.v5-g-r1');
+  var gR2 = box.querySelector('.v5-g-r2');
+  var cLO = box.querySelector('.v5-c-lo');
+  var cLC = box.querySelector('.v5-c-lc');
+  var cR = box.querySelector('.v5-c-r');
+  var avg = box.querySelector('.v5-avg');
+  var tok = box.querySelector('.v5-tok');
+  var tokC = box.querySelector('.v5-tok-c');
+  var tokT = box.querySelector('.v5-tok-t');
+
+  var raf = 0, timers = [], lastStatus = '';
+  var J = [320, 212], D = [208, 131], DB = [232, 148], C = [320, 48], R1 = [432, 166], R2 = [432, 92];
+
+  function reduced() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function stop() {
+    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    while (timers.length) clearTimeout(timers.pop());
+  }
+  function setStatus(msg) {
+    if (msg !== lastStatus) { lastStatus = msg; statusEl.textContent = msg; }
+  }
+  function pos(el, x, y) {
+    el.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')');
+  }
+  function lerp(a, b, t) {
+    var k = t < 0 ? 0 : t > 1 ? 1 : t;
+    var s = k * k * (3 - 2 * k);
+    return a + (b - a) * s;
+  }
+  function setDoor(deg, state) {
+    door.setAttribute('transform', 'rotate(' + deg.toFixed(1) + ' 193 131)');
+    door.classList.toggle('is-open', state === 'open');
+    door.classList.toggle('is-closed', state === 'closed');
+  }
+  function setTok(on, x, y, r, label, mode) {
+    tok.setAttribute('opacity', on ? '1' : '0');
+    if (!on) return;
+    pos(tok, x, y);
+    tokC.setAttribute('r', r.toFixed(1));
+    tokC.classList.toggle('is-good', mode === 'good');
+    tokC.classList.toggle('is-zero', mode === 'zero');
+    tokT.classList.toggle('is-zero', mode === 'zero');
+    tokT.setAttribute('font-size', r > 19 ? '14' : r > 15.5 ? '12.5' : '11');
+    tokT.textContent = label;
+  }
+  function setClass(el, on) { el.classList.toggle('is-on', !!on); }
+
+  function showFinal() {
+    stop();
+    pos(robot, J[0], J[1]);
+    setDoor(-42, '');
+    hiL.classList.remove('is-on', 'is-bad');
+    hiR.classList.add('is-on');
+    setTok(false);
+    [gL, gR1, gR2, cLO, cLC, cR, avg].forEach(function (el) { setClass(el, true); });
+    setStatus('At the junction, the average return is 4.5 for left and 8.1 for right.');
+  }
+
+  function resetVisual() {
+    pos(robot, J[0], J[1]);
+    setDoor(-42, '');
+    hiL.classList.remove('is-on', 'is-bad');
+    hiR.classList.remove('is-on');
+    setTok(false);
+    [gL, gR1, gR2, cLO, cLC, cR, avg].forEach(function (el) { setClass(el, false); });
+  }
+
+  function renderFrame(t) {
+    var x, y, p, r;
+    if (t < 3.4) {
+      hiL.classList.add('is-on'); hiL.classList.remove('is-bad'); hiR.classList.remove('is-on');
+      setDoor(lerp(-42, -82, t / 0.35), 'open');
+      if (t < 0.65) {
+        p = t / 0.65; pos(robot, lerp(J[0], D[0], p), lerp(J[1], D[1], p));
+        setTok(false);
+        setStatus('Left way, door open: the robot heads through the open door.');
+      } else if (t < 1.25) {
+        p = (t - 0.65) / 0.6; pos(robot, lerp(D[0], C[0], p), lerp(D[1], C[1], p));
+        setTok(false);
+      } else if (t < 1.75) {
+        pos(robot, C[0], C[1]);
+        setTok(true, C[0], C[1], lerp(10, 22, (t - 1.25) / 0.25), '10', '');
+        setStatus('At the charger, a reward of 10 appears.');
+      } else if (t < 2.65) {
+        pos(robot, C[0], C[1]);
+        p = (t - 1.75) / 0.9;
+        x = lerp(C[0], D[0], p); y = lerp(C[1], D[1], p);
+        r = p < 0.55 ? 22 : lerp(22, 17.5, (p - 0.55) / 0.45);
+        setClass(gL, p > 0.45);
+        setTok(true, x, y, r, p > 0.62 ? '9' : '10', '');
+        setStatus('Pulled back one step by γ = 0.9, the 10 shrinks to 9.');
+      } else {
+        pos(robot, C[0], C[1]);
+        p = (t - 2.65) / 0.6;
+        setClass(gL, true); setClass(cLO, true);
+        setTok(true, lerp(D[0], 264, p), lerp(D[1], 172, p), 17.5, '9', '');
+      }
+    } else if (t < 5.3) {
+      hiL.classList.add('is-on', 'is-bad'); hiR.classList.remove('is-on');
+      setClass(gL, true); setClass(cLO, true);
+      setDoor(lerp(-82, 0, (t - 3.4) / 0.3), 'closed');
+      if (t < 4.15) {
+        p = (t - 3.5) / 0.65;
+        pos(robot, lerp(J[0], DB[0], p), lerp(J[1], DB[1], p));
+        setTok(false);
+        setStatus('Half the time the door is closed: the robot stops and gets 0.');
+      } else {
+        p = (t - 4.15) / 0.65;
+        pos(robot, DB[0], DB[1]);
+        setClass(cLC, t > 4.45);
+        setTok(true, lerp(DB[0], 274, p), lerp(DB[1], 178, p), 15, '0', 'zero');
+      }
+    } else if (t < 10.6) {
+      hiL.classList.remove('is-on', 'is-bad'); hiR.classList.add('is-on');
+      setDoor(-42, '');
+      setClass(gL, true); setClass(cLO, true); setClass(cLC, true);
+      if (t < 5.9) {
+        p = (t - 5.3) / 0.6; pos(robot, lerp(J[0], R1[0], p), lerp(J[1], R1[1], p));
+        setTok(false);
+        setStatus('Right way: nothing blocks the robot, so it reaches the charger on its third step.');
+      } else if (t < 6.45) {
+        p = (t - 5.9) / 0.55; pos(robot, lerp(R1[0], R2[0], p), lerp(R1[1], R2[1], p));
+        setTok(false);
+      } else if (t < 7.05) {
+        p = (t - 6.45) / 0.6; pos(robot, lerp(R2[0], C[0], p), lerp(R2[1], C[1], p));
+        setTok(false);
+      } else if (t < 7.55) {
+        pos(robot, C[0], C[1]);
+        setTok(true, C[0], C[1], lerp(10, 22, (t - 7.05) / 0.25), '10', 'good');
+        setStatus('At the charger, 10 is now pulled back two steps by γ = 0.9.');
+      } else if (t < 8.75) {
+        pos(robot, C[0], C[1]);
+        p = (t - 7.55) / 0.85;
+        x = lerp(C[0], R2[0], p); y = lerp(C[1], R2[1], p);
+        r = p < 0.55 ? 22 : lerp(22, 17.5, (p - 0.55) / 0.45);
+        setClass(gR1, p > 0.45);
+        setTok(true, x, y, r, p > 0.62 ? '9' : '10', 'good');
+        setStatus('First step back: 10 shrinks to 9.');
+      } else if (t < 9.9) {
+        pos(robot, C[0], C[1]);
+        p = (t - 8.75) / 0.85;
+        x = lerp(R2[0], R1[0], p); y = lerp(R2[1], R1[1], p);
+        r = p < 0.5 ? 17.5 : lerp(17.5, 13.5, (p - 0.5) / 0.5);
+        setClass(gR1, true); setClass(gR2, p > 0.4);
+        setTok(true, x, y, r, p > 0.58 ? '8.1' : '9', 'good');
+        setStatus('Second step back: 9 shrinks again, to 8.1.');
+      } else {
+        pos(robot, C[0], C[1]);
+        p = (t - 9.9) / 0.55;
+        setClass(gR1, true); setClass(gR2, true); setClass(cR, true);
+        setTok(true, lerp(R1[0], 374, p), lerp(R1[1], 190, p), 13.5, '8.1', 'good');
+      }
+    } else {
+      showFinal();
+      return false;
+    }
+    return true;
+  }
+
+  function startAnim() {
+    stop();
+    if (reduced()) {
+      resetVisual();
+      var snaps = [
+        [0, function () { hiL.classList.add('is-on'); setDoor(-82, 'open'); pos(robot, C[0], C[1]); setClass(gL, true); setClass(cLO, true); setTok(true, D[0], D[1], 17.5, '9', ''); setStatus('Left way, door open: 10 shrinks once by γ = 0.9 to 9.'); }],
+        [1500, function () { hiL.classList.add('is-bad'); setDoor(0, 'closed'); pos(robot, DB[0], DB[1]); setClass(cLC, true); setTok(true, DB[0], DB[1], 15, '0', 'zero'); setStatus('Left way, door closed: the robot stops and gets 0.'); }],
+        [3000, function () { hiL.classList.remove('is-on', 'is-bad'); hiR.classList.add('is-on'); setDoor(-42, ''); pos(robot, C[0], C[1]); setClass(gR1, true); setClass(gR2, true); setClass(cR, true); setTok(true, R1[0], R1[1], 13.5, '8.1', 'good'); setStatus('Right way: 10 shrinks twice by γ = 0.9, to 8.1.'); }],
+        [4600, showFinal]
+      ];
+      snaps.forEach(function (s) { timers.push(setTimeout(s[1], s[0])); });
+      return;
+    }
+    resetVisual();
+    var start = null;
+    function tick(now) {
+      if (start === null) start = now;
+      if (renderFrame((now - start) / 1000)) raf = requestAnimationFrame(tick);
+      else raf = 0;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  playBtn.addEventListener('click', startAnim);
+  replayBtn.addEventListener('click', startAnim);
+
+  if (reduced()) showFinal();
+  sec.addEventListener('beat', function (e) {
+    if (e.detail && e.detail.beat === '4' && reduced()) showFinal();
+  });
+})();
+</script>
+</section>
+</div><label class="note" for="note-E"><span>Where did Version E lose or confuse you? <em>optional</em></span><textarea id="note-E" rows="2" data-note="E" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-F" data-letter="F" hidden><header class="lesson-head"><span class="lesson-tag">Version F</span></header><div class="lesson-body"><section class="variant" data-variant="V2">
+<style>
+[data-variant="V2"] { color: var(--fg); font-size: 1rem; line-height: 1.6; }
+[data-variant="V2"] p { margin: 0 0 .6rem; }
+[data-variant="V2"] .beat { padding: .5rem .75rem; margin: 0 -.75rem .5rem; border-radius: 10px; transition: background-color 1.6s ease; }
+[data-variant="V2"] .beat.is-new { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+[data-variant="V2"] .beat[hidden] { display: none; }
+[data-variant="V2"] mark.term { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); font-weight: 600; padding: 0 .25em; border-radius: 4px; }
+[data-variant="V2"] .defbox { border: 2px solid var(--accent); border-radius: 12px; padding: .7rem .9rem; margin: .4rem 0 .6rem; background: var(--panel); }
+[data-variant="V2"] .defbox b { display: block; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: .2rem; }
+[data-variant="V2"] .formula { border: 2px solid var(--accent); border-radius: 12px; padding: .9rem 1rem; margin: .4rem 0 .6rem; background: var(--panel); text-align: center; }
+[data-variant="V2"] .formula .legend { font-size: .95rem; color: var(--muted); margin-bottom: .5rem; }
+[data-variant="V2"] .formula .eq { font-size: 1.15rem; font-weight: 600; }
+[data-variant="V2"] .formula .eq2 { font-size: 1rem; margin-top: .45rem; }
+[data-variant="V2"] .pic:empty { display: none; }
+[data-variant="V2"] .pic { margin: .6rem 0 .4rem; }
+[data-variant="V2"] .cont { font: inherit; font-weight: 600; padding: .55rem 1.2rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent); color: var(--panel); cursor: pointer; }
+[data-variant="V2"] .cont:focus-visible, [data-variant="V2"] .opt:focus-visible, [data-variant="V2"] .giveup:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+[data-variant="V2"] .check { border: 1px solid var(--line); border-radius: 12px; padding: .9rem 1rem; background: var(--panel); }
+[data-variant="V2"] .check h3 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+[data-variant="V2"] .opts { display: grid; gap: .5rem; margin: .6rem 0; }
+[data-variant="V2"] .opt { font: inherit; text-align: left; padding: .6rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+[data-variant="V2"] .opt.is-wrong { border-color: var(--bad); }
+[data-variant="V2"] .opt.is-right { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+[data-variant="V2"] .fb { margin: .2rem 0 0; padding: .55rem .75rem; border-radius: 8px; border-left: 3px solid var(--line); }
+[data-variant="V2"] .fb.hint { border-left-color: var(--bad); }
+[data-variant="V2"] .fb.ok { border-left-color: var(--good); }
+[data-variant="V2"] .giveup { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; padding: .3rem 0; }
+@media (prefers-reduced-motion: reduce) { [data-variant="V2"] .beat { transition: none; } }
+[data-variant="V2"] .tree-figure { max-width: 540px; margin: 0 auto; }
+[data-variant="V2"] .tree-figure figcaption { margin: 0 0 .65rem; text-align: center; font-size: .95rem; }
+[data-variant="V2"] .tree-figure svg { display: block; width: 100%; height: auto; }
+[data-variant="V2"] .tree-figure text { fill: var(--fg); text-anchor: middle; font-size: 19px; font-weight: 600; }
+[data-variant="V2"] .tree-figure .tree-detail { font-size: 17px; font-weight: 400; }
+[data-variant="V2"] .tree-figure .tree-total { font-size: 25px; font-weight: 700; }
+[data-variant="V2"] .tree-figure .tree-weight { font-size: 16px; }
+[data-variant="V2"] .tree-number { font-weight: 700; }
+[data-variant="V2"] .tree-edge { fill: none; stroke: color-mix(in srgb, var(--muted) 55%, var(--line)); stroke-width: 2; stroke-linecap: round; }
+[data-variant="V2"] .tree-node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+[data-variant="V2"] .tree-root { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); stroke: color-mix(in srgb, var(--accent) 55%, var(--line)); stroke-width: 1.5; }
+[data-variant="V2"] .tree-leaf { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+[data-variant="V2"] .tree-charger { fill: color-mix(in srgb, var(--good) 9%, var(--panel)); }
+[data-variant="V2"] .tree-icon { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+[data-variant="V2"] .tree-figure .tree-alternative { margin: .6rem 0 0; padding: .45rem .65rem; border-radius: 10px; background: var(--panel); text-align: center; font-size: .95rem; }
+</style>
+
+<div class="beat" data-beat="1">
+  <p>In the last lesson, the value of a state told you how good it is to be somewhere. But an agent also has to choose what to do there. This lesson is about the number it uses to compare its choices.</p>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <p>A robot vacuum with a low battery stands at a junction. Its charger is at the end of the hallway, and there are two ways to get there. Each step gives a reward of 0, and reaching the charger gives a reward of 10.</p>
+  <div class="pic" data-slot="setting">
+    <figure class="tree-figure">
+      <figcaption>Trace the two routes from the junction to the charger.</figcaption>
+      <svg viewBox="0 0 540 190" role="img" aria-labelledby="V2-setting-title" aria-describedby="V2-setting-desc">
+        <title id="V2-setting-title">Ways to the charger</title>
+        <desc id="V2-setting-desc">The robot starts at the junction. The left way and the right way both lead to the same charger.</desc>
+        <path class="tree-edge" d="M270 52V65 M156 82V75Q156 65 166 65H374Q384 65 384 75V82 M156 124V141 M384 124V141" />
+
+        <rect class="tree-root" x="190" y="6" width="160" height="46" rx="15" />
+        <g class="tree-icon" transform="translate(207 18)">
+          <circle cx="11" cy="11" r="10" />
+          <path d="M7 10h.2 M14.8 10h.2 M7 14q4 4 8 0" />
+        </g>
+        <text x="281" y="36">Junction</text>
+
+        <rect class="tree-node" x="90" y="82" width="132" height="42" rx="13" />
+        <text x="156" y="110">Left way</text>
+        <rect class="tree-node" x="318" y="82" width="132" height="42" rx="13" />
+        <text x="384" y="110">Right way</text>
+
+        <rect class="tree-leaf tree-charger" x="90" y="141" width="132" height="42" rx="13" />
+        <path class="tree-icon" d="M114 151l-7 11h6l-2 10 9-13h-7z" />
+        <text x="167" y="169">Charger</text>
+        <rect class="tree-leaf tree-charger" x="318" y="141" width="132" height="42" rx="13" />
+        <path class="tree-icon" d="M342 151l-7 11h6l-2 10 9-13h-7z" />
+        <text x="395" y="169">Charger</text>
+      </svg>
+    </figure>
+  </div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>The left way is short: the robot reaches the charger on its second step. But a door on the way is open only half the time. If the door is closed, the battery runs out in front of it, and the robot gets nothing.</p>
+  <p>The right way is longer: the robot reaches the charger on its third step, and nothing can block it.</p>
+</div>
+
+<div class="beat" data-beat="4" hidden>
+  <p>As in the first lesson, a reward is multiplied by γ = 0.9 for every step it is delayed.</p>
+  <p>Going left, the 10 is the second reward, so it counts 0.9 × 10 = 9. That happens half the time. The other half, the return is 0. On average, going left is worth 4.5.</p>
+  <p>Going right, the 10 is the third reward, so it counts 0.9 × 0.9 × 10 = 8.1, every time.</p>
+  <div class="pic" data-slot="futures">
+    <figure class="tree-figure">
+      <figcaption>Follow each way to see which returns go into its average.</figcaption>
+      <svg viewBox="0 0 540 324" role="img" aria-labelledby="V2-futures-title" aria-describedby="V2-futures-desc">
+        <title id="V2-futures-title">Average return for each way</title>
+        <desc id="V2-futures-desc">The left way has an average return of 4.5. When the door is open, which happens half the time, the rewards are 0 then 10 and the return is 9. When the door is closed, the reward and return are both 0. The right way always gives rewards of 0, 0, then 10, for a return and an average return of 8.1.</desc>
+        <path class="tree-edge" d="M270 50V66 M183 84V76Q183 66 193 66H434Q444 66 444 76V84 M183 150V174 M444 150V240 M183 210V222 M96 240V232Q96 222 106 222H260Q270 222 270 232V240" />
+
+        <rect class="tree-root" x="190" y="4" width="160" height="46" rx="15" />
+        <g class="tree-icon" transform="translate(207 16)">
+          <circle cx="11" cy="11" r="10" />
+          <path d="M7 10h.2 M14.8 10h.2 M7 14q4 4 8 0" />
+        </g>
+        <text x="281" y="34">Junction</text>
+
+        <rect class="tree-node" x="99" y="84" width="168" height="66" rx="14" />
+        <text x="183" y="111">Left way</text>
+        <text class="tree-detail" x="183" y="135">Average return <tspan class="tree-number">4.5</tspan></text>
+        <rect class="tree-node" x="360" y="84" width="168" height="66" rx="14" />
+        <text x="444" y="111">Right way</text>
+        <text class="tree-detail" x="444" y="135">Average return <tspan class="tree-number">8.1</tspan></text>
+
+        <rect class="tree-node" x="136" y="174" width="94" height="36" rx="12" />
+        <g class="tree-icon" transform="translate(152 183)">
+          <rect x="2" y="1" width="12" height="17" rx="2" />
+          <path d="M10 10h1" />
+        </g>
+        <text x="192" y="199">Door</text>
+
+        <rect class="tree-leaf tree-charger" x="16" y="240" width="160" height="78" rx="13" />
+        <text x="96" y="264">Open, 1/2</text>
+        <text class="tree-detail" x="96" y="286">Rewards 0, 10</text>
+        <text class="tree-detail" x="96" y="307">Return <tspan class="tree-number">9</tspan></text>
+
+        <rect class="tree-leaf" x="190" y="240" width="160" height="78" rx="13" />
+        <text x="270" y="264">Closed, 1/2</text>
+        <text class="tree-detail" x="270" y="286">Reward 0</text>
+        <text class="tree-detail" x="270" y="307">Return <tspan class="tree-number">0</tspan></text>
+
+        <rect class="tree-leaf tree-charger" x="364" y="240" width="160" height="78" rx="13" />
+        <text x="444" y="264">Every time</text>
+        <text class="tree-detail" x="444" y="286">Rewards 0, 0, 10</text>
+        <text class="tree-detail" x="444" y="307">Return <tspan class="tree-number">8.1</tspan></text>
+      </svg>
+    </figure>
+  </div>
+</div>
+
+<div class="beat" data-beat="5" hidden>
+  <p>That average is called the <mark class="term">action value</mark>. It is the return you can expect if you take one particular action now, and follow your policy after that.</p>
+  <div class="defbox"><b>Action value</b>The return you can expect if you take a given action in a given state, and then keep following your policy.</div>
+  <p>From this junction, going left is worth 4.5 and going right is worth 8.1. So right is the better action, even though left is shorter.</p>
+</div>
+
+<div class="beat" data-beat="6" hidden>
+  <p>How good is the junction itself? That depends on what the robot usually does there. If its policy picks left or right at random, half and half, the junction is worth the average of the two: (4.5 + 8.1) / 2 = 6.3. If its policy always goes right, the junction is worth 8.1.</p>
+  <p>So the value of a state is the average of its action values, weighted by how often the policy picks each action.</p>
+  <div class="pic" data-slot="policy">
+    <figure class="tree-figure">
+      <figcaption>Look at how often the random policy picks each way at the junction.</figcaption>
+      <svg viewBox="0 0 540 362" role="img" aria-labelledby="V2-policy-title" aria-describedby="V2-policy-desc">
+        <title id="V2-policy-title">Value of the junction under the random policy</title>
+        <desc id="V2-policy-desc">The random policy picks the left way 50% of the time and the right way 50% of the time. Their action values of 4.5 and 8.1 count equally, giving the junction a value of 6.3. Below the left way, the door is open half the time for rewards of 0 then 10 and a return of 9, and closed half the time for a reward and return of 0. The right way always gives rewards of 0, 0, then 10 and a return of 8.1.</desc>
+        <path class="tree-edge" d="M270 66V84 M183 122V94Q183 84 193 84H434Q444 84 444 94V122 M183 188V212 M444 188V278 M183 248V260 M96 278V270Q96 260 106 260H260Q270 260 270 270V278" />
+
+        <rect class="tree-root" x="153" y="4" width="234" height="62" rx="15" />
+        <text x="270" y="28">Value of the junction</text>
+        <text class="tree-total" x="270" y="54">6.3</text>
+
+        <rect class="tree-root" x="151" y="92" width="64" height="26" rx="13" />
+        <text class="tree-weight" x="183" y="111">50%</text>
+        <rect class="tree-root" x="412" y="92" width="64" height="26" rx="13" />
+        <text class="tree-weight" x="444" y="111">50%</text>
+
+        <rect class="tree-node" x="99" y="122" width="168" height="66" rx="14" />
+        <text x="183" y="149">Left way</text>
+        <text class="tree-detail" x="183" y="173">Action value <tspan class="tree-number">4.5</tspan></text>
+        <rect class="tree-node" x="360" y="122" width="168" height="66" rx="14" />
+        <text x="444" y="149">Right way</text>
+        <text class="tree-detail" x="444" y="173">Action value <tspan class="tree-number">8.1</tspan></text>
+
+        <rect class="tree-node" x="136" y="212" width="94" height="36" rx="12" />
+        <g class="tree-icon" transform="translate(152 221)">
+          <rect x="2" y="1" width="12" height="17" rx="2" />
+          <path d="M10 10h1" />
+        </g>
+        <text x="192" y="237">Door</text>
+
+        <rect class="tree-leaf tree-charger" x="16" y="278" width="160" height="78" rx="13" />
+        <text x="96" y="302">Open, 1/2</text>
+        <text class="tree-detail" x="96" y="324">Rewards 0, 10</text>
+        <text class="tree-detail" x="96" y="345">Return <tspan class="tree-number">9</tspan></text>
+
+        <rect class="tree-leaf" x="190" y="278" width="160" height="78" rx="13" />
+        <text x="270" y="302">Closed, 1/2</text>
+        <text class="tree-detail" x="270" y="324">Reward 0</text>
+        <text class="tree-detail" x="270" y="345">Return <tspan class="tree-number">0</tspan></text>
+
+        <rect class="tree-leaf tree-charger" x="364" y="278" width="160" height="78" rx="13" />
+        <text x="444" y="302">Every time</text>
+        <text class="tree-detail" x="444" y="324">Rewards 0, 0, 10</text>
+        <text class="tree-detail" x="444" y="345">Return <tspan class="tree-number">8.1</tspan></text>
+      </svg>
+      <p class="tree-alternative">If the policy always goes right, the junction’s value is <strong>8.1</strong>.</p>
+    </figure>
+  </div>
+</div>
+
+<div class="beat" data-beat="7" hidden>
+  <div class="formula">
+    <div class="legend">Q stands for the action value, s for the state, a for the action and π for the policy.</div>
+    <div class="eq">Q<sub>π</sub>(s, a) = the average return G if you start in state s, take action a, then follow π</div>
+    <div class="eq2">V<sub>π</sub>(s) = the average of Q<sub>π</sub>(s, a), weighted by how often π picks each action a</div>
+  </div>
+</div>
+
+<div class="beat" data-beat="8" hidden>
+  <div class="check" role="group" aria-labelledby="V2-check-q">
+    <h3>Check</h3>
+    <p id="V2-check-q">One more option: the robot waits one step at the junction, then takes the right way. Is waiting first worth more or less than going right straight away?</p>
+    <div class="opts">
+      <button type="button" class="opt" data-hint="Going right is already safe: nothing can block it. What does one extra step of delay do to the reward of 10?">More, because waiting is the safest choice</button>
+      <button type="button" class="opt" data-ok="1">Less, because the 10 arrives one step later</button>
+      <button type="button" class="opt" data-hint="It does reach the charger every time. Look at when the 10 arrives, and at what γ does to a later reward.">The same, because it still reaches the charger every time</button>
+    </div>
+    <p class="fb" aria-live="polite" hidden></p>
+    <button type="button" class="giveup" hidden>Show the answer</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="ctl">
+  <button type="button" class="cont">Continue</button>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant]');
+  var beats = Array.prototype.slice.call(sec.querySelectorAll('.beat[data-beat]:not([data-beat="ctl"])'));
+  var ctl = sec.querySelector('[data-beat="ctl"]');
+  var cont = sec.querySelector('.cont');
+  var shown = 1;
+  function step() {
+    if (shown >= beats.length) return;
+    var b = beats[shown]; b.hidden = false; b.classList.add('is-new');
+    beats.forEach(function (o) { if (o !== b) o.classList.remove('is-new'); });
+    setTimeout(function () { b.classList.remove('is-new'); }, 2200);
+    shown++;
+    if (shown >= beats.length) ctl.hidden = true;
+    sec.dispatchEvent(new CustomEvent('beat', { detail: { beat: b.dataset.beat } }));
+  }
+  cont.addEventListener('click', step);
+
+  var fb = sec.querySelector('.fb'), giveup = sec.querySelector('.giveup');
+  var RIGHT = 'Right. The 10 is now the fourth reward, so it counts 0.9 × 0.9 × 0.9 × 10 ≈ 7.3, which is less than 8.1.';
+  function solve(btn) {
+    sec.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-wrong'); });
+    btn.classList.add('is-right'); fb.className = 'fb ok'; fb.textContent = RIGHT; fb.hidden = false; giveup.hidden = true;
+  }
+  sec.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.dataset.ok) { solve(o); return; }
+      sec.querySelectorAll('.opt').forEach(function (x) { x.classList.remove('is-wrong'); });
+      o.classList.add('is-wrong'); fb.className = 'fb hint'; fb.textContent = 'Not quite. ' + o.dataset.hint; fb.hidden = false; giveup.hidden = false;
+    });
+  });
+  giveup.addEventListener('click', function () { solve(sec.querySelector('.opt[data-ok]')); });
+})();
+</script>
+</section>
+</div><label class="note" for="note-F"><span>Where did Version F lose or confuse you? <em>optional</em></span><textarea id="note-F" rows="2" data-note="F" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article>
+  <div class="nav" id="lesson-nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next version</button></div>
+  <section class="decision" id="decision" hidden aria-labelledby="decide-title">
+    <h2 id="decide-title">Your picks</h2>
+    <div class="row"><span>Favourite</span><div class="picks" role="radiogroup" aria-label="Favourite"><label class="pick"><input type="radio" name="fav" value="A" id="fav-A"><span>A</span></label><label class="pick"><input type="radio" name="fav" value="B" id="fav-B"><span>B</span></label><label class="pick"><input type="radio" name="fav" value="C" id="fav-C"><span>C</span></label><label class="pick"><input type="radio" name="fav" value="D" id="fav-D"><span>D</span></label><label class="pick"><input type="radio" name="fav" value="E" id="fav-E"><span>E</span></label><label class="pick"><input type="radio" name="fav" value="F" id="fav-F"><span>F</span></label></div></div>
+    <div class="row"><span>Least favourite</span><div class="picks" role="radiogroup" aria-label="Least favourite"><label class="pick"><input type="radio" name="least" value="A" id="least-A"><span>A</span></label><label class="pick"><input type="radio" name="least" value="B" id="least-B"><span>B</span></label><label class="pick"><input type="radio" name="least" value="C" id="least-C"><span>C</span></label><label class="pick"><input type="radio" name="least" value="D" id="least-D"><span>D</span></label><label class="pick"><input type="radio" name="least" value="E" id="least-E"><span>E</span></label><label class="pick"><input type="radio" name="least" value="F" id="least-F"><span>F</span></label></div></div>
+    <div class="parts"><p class="parts-head">Best part of each kind <em>optional</em></p><div class="row"><span>Best start</span><div class="picks" role="radiogroup" aria-label="Best start"><label class="pick"><input type="radio" name="part-start" value="A" id="part-start-A"><span>A</span></label><label class="pick"><input type="radio" name="part-start" value="B" id="part-start-B"><span>B</span></label><label class="pick"><input type="radio" name="part-start" value="C" id="part-start-C"><span>C</span></label><label class="pick"><input type="radio" name="part-start" value="D" id="part-start-D"><span>D</span></label><label class="pick"><input type="radio" name="part-start" value="E" id="part-start-E"><span>E</span></label><label class="pick"><input type="radio" name="part-start" value="F" id="part-start-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-start" value="" id="part-start-none"><span>none</span></label></div></div><div class="row"><span>Best picture</span><div class="picks" role="radiogroup" aria-label="Best picture"><label class="pick"><input type="radio" name="part-picture" value="A" id="part-picture-A"><span>A</span></label><label class="pick"><input type="radio" name="part-picture" value="B" id="part-picture-B"><span>B</span></label><label class="pick"><input type="radio" name="part-picture" value="C" id="part-picture-C"><span>C</span></label><label class="pick"><input type="radio" name="part-picture" value="D" id="part-picture-D"><span>D</span></label><label class="pick"><input type="radio" name="part-picture" value="E" id="part-picture-E"><span>E</span></label><label class="pick"><input type="radio" name="part-picture" value="F" id="part-picture-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-picture" value="" id="part-picture-none"><span>none</span></label></div></div><div class="row"><span>Clearest text</span><div class="picks" role="radiogroup" aria-label="Clearest text"><label class="pick"><input type="radio" name="part-text" value="A" id="part-text-A"><span>A</span></label><label class="pick"><input type="radio" name="part-text" value="B" id="part-text-B"><span>B</span></label><label class="pick"><input type="radio" name="part-text" value="C" id="part-text-C"><span>C</span></label><label class="pick"><input type="radio" name="part-text" value="D" id="part-text-D"><span>D</span></label><label class="pick"><input type="radio" name="part-text" value="E" id="part-text-E"><span>E</span></label><label class="pick"><input type="radio" name="part-text" value="F" id="part-text-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-text" value="" id="part-text-none"><span>none</span></label></div></div><div class="row"><span>Best check</span><div class="picks" role="radiogroup" aria-label="Best check"><label class="pick"><input type="radio" name="part-check" value="A" id="part-check-A"><span>A</span></label><label class="pick"><input type="radio" name="part-check" value="B" id="part-check-B"><span>B</span></label><label class="pick"><input type="radio" name="part-check" value="C" id="part-check-C"><span>C</span></label><label class="pick"><input type="radio" name="part-check" value="D" id="part-check-D"><span>D</span></label><label class="pick"><input type="radio" name="part-check" value="E" id="part-check-E"><span>E</span></label><label class="pick"><input type="radio" name="part-check" value="F" id="part-check-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-check" value="" id="part-check-none"><span>none</span></label></div></div></div>
+    <label class="row" for="why"><span>Why, in one line</span><textarea id="why" class="why" rows="2" placeholder="What made the favourite work for you, and the other not?"></textarea></label>
+    <button type="button" class="save" id="save" disabled>Save my picks</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="copybox" id="copy-box" hidden><p>This copy of the page cannot save. Copy your picks and paste them into the chat with Claude.</p><textarea id="copy-text" rows="7" readonly></textarea><button type="button" class="save" id="copy-btn">Copy picks</button></div>
+    <div class="reveal" id="reveal" hidden><h2>Behind each version</h2><div class="reveal-table"><table><thead><tr><th>Version</th><th>Approach</th><th>Inspired by</th><th>Written by</th></tr></thead><tbody id="reveal-body"></tbody></table></div></div>
+  </section>
+</main>
+<script id="reveal-data" type="application/json">{"A": {"approach": "One meaningful slider", "moves": "static pictures plus one slider for how often the door is open", "inspired_by": "Explorable explanations, round 1's favourite slider", "writer": "GLM 5.3"}, "B": {"approach": "Static floor plan", "moves": "top-down plan, routes annotated with rewards and returns", "inspired_by": "Architectural plans, Brilliant diagrams", "writer": "Gemini 4 Hydrogen via Antigravity"}, "C": {"approach": "Text only", "moves": "the same text and check with no pictures", "inspired_by": "Hidden test of H2", "writer": "Claude (coordinator), shared text"}, "D": {"approach": "Static comic strip", "moves": "storyboard panels per future, reward under each frame", "inspired_by": "Comics explanations (Nicky Case, xkcd), storyboards", "writer": "Claude Opus 5.5 via Antigravity"}, "E": {"approach": "Animated step-through", "moves": "watch the robot walk each route, rewards shrink by \u03b3", "inspired_by": "3Blue1Brown animation", "writer": "Gemini 4 Neon via Antigravity"}, "F": {"approach": "Static decision tree", "moves": "junction, actions, door outcomes, averages at each node", "inspired_by": "Backup diagrams (Sutton and Barto), made friendly", "writer": "GPT-6.2-Sol via Codex"}}</script>
+<script id="round-data" type="application/json">{"id": "r3", "concept": "The value of an action"}</script>
+<script>
+(function () {
+  var REVEAL = JSON.parse(document.getElementById('reveal-data').textContent);
+  var ROUND = JSON.parse(document.getElementById('round-data').textContent);
+  var letters = Object.keys(REVEAL).sort();
+  var order = letters.concat(['decide']);
+  var current = letters[0];
+  var draftKey = 'taste-rounds-draft-' + ROUND.id;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var draft = {};
+  try { draft = JSON.parse(load(draftKey) || '{}') || {}; } catch (e) { draft = {}; }
+
+  function show(letter) {
+    current = letter;
+    letters.forEach(function (l) { document.getElementById('lesson-' + l).hidden = l !== letter; });
+    document.getElementById('decision').hidden = letter !== 'decide';
+    document.getElementById('lesson-nav').hidden = letter === 'decide';
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.letter === letter)); });
+    if (letter !== 'decide') { document.getElementById('tab-' + letter).classList.add('is-seen'); }
+    var i = order.indexOf(letter);
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').textContent = i === letters.length - 1 ? 'Decide' : 'Next version';
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.letter); }); });
+  document.getElementById('prev').addEventListener('click', function () { show(order[Math.max(0, order.indexOf(current) - 1)]); });
+  document.getElementById('next').addEventListener('click', function () { show(order[Math.min(order.length - 1, order.indexOf(current) + 1)]); });
+
+  document.querySelectorAll('[data-note]').forEach(function (ta) {
+    ta.value = (draft.notes && draft.notes[ta.dataset.note]) || '';
+    ta.addEventListener('input', function () { draft.notes = draft.notes || {}; draft.notes[ta.dataset.note] = ta.value; store(draftKey, JSON.stringify(draft)); });
+  });
+  var why = document.getElementById('why');
+  why.value = draft.why || '';
+  why.addEventListener('input', function () { draft.why = why.value; store(draftKey, JSON.stringify(draft)); refresh(); });
+
+  function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function refresh() {
+    var fav = picked('fav'), least = picked('least');
+    document.querySelectorAll('input[name="least"]').forEach(function (r) { r.disabled = r.value === fav; if (r.disabled && r.checked) r.checked = false; });
+    document.querySelectorAll('input[name="fav"]').forEach(function (r) { r.disabled = r.value === picked('least'); });
+    document.getElementById('save').disabled = !(fav && picked('least') && why.value.trim().length >= 3) || !backend;
+  }
+  document.querySelectorAll('.picks input').forEach(function (r) { r.addEventListener('change', function () { draft[r.name] = r.value; store(draftKey, JSON.stringify(draft)); refresh(); }); });
+  ['fav', 'least', 'part-start', 'part-picture', 'part-text', 'part-check'].forEach(function (n) { if (draft[n]) { var el = document.getElementById(n + '-' + draft[n]); if (el) el.checked = true; } });
+
+  function setStatus(msg, kind) { var s = document.getElementById('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function renderReveal(saved) {
+    var body = document.getElementById('reveal-body');
+    body.textContent = '';
+    letters.forEach(function (l) {
+      var r = REVEAL[l], tr = document.createElement('tr');
+      if (saved.favourite === l) tr.className = 'fav';
+      if (saved.least === l) tr.className = 'least';
+      [l + (saved.favourite === l ? ' (favourite)' : saved.least === l ? ' (least)' : ''), r.approach + ': ' + r.moves, r.inspired_by, r.writer].forEach(function (txt) {
+        var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('reveal').hidden = false;
+  }
+
+  var backend = null, docRef = null;
+  var apiUrl = '/api/picks/' + encodeURIComponent(ROUND.id);
+  var SAVED_MSG = 'Saved. You can change your picks and save again.';
+  function setBackend(b) {
+    backend = b;
+    document.getElementById('save').textContent = b === 'copy' ? 'Show my picks to copy' : 'Save my picks';
+    refresh();
+  }
+  refresh();
+  show(current);
+  var isLocal = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then(function (db) {
+      if (!db) { setBackend('copy'); return; }
+      docRef = db.doc('rounds/' + ROUND.id);
+      setBackend('claude');
+      var timer = setTimeout(function () { setStatus('Saved picks could not be loaded yet.', 'err'); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        if (snap.exists) { renderReveal(snap.data()); setStatus(SAVED_MSG, 'ok'); }
+        refresh();
+      }, function () { clearTimeout(timer); setStatus('Saved picks could not be loaded.', 'err'); });
+    }, function () { setBackend('copy'); });
+  } else if (isLocal) {
+    fetch(apiUrl, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) { setBackend('local'); if (s && s.favourite) { renderReveal(s); setStatus(SAVED_MSG, 'ok'); } })
+      .catch(function () { setBackend('copy'); });
+  } else {
+    setBackend('copy');
+  }
+
+  function showCopy(payload) {
+    var box = document.getElementById('copy-box'), ta = document.getElementById('copy-text');
+    ta.value = 'Taste round ' + ROUND.id + ' picks:\n' + JSON.stringify(payload, null, 1);
+    box.hidden = false;
+    setStatus('');
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    var ta = document.getElementById('copy-text');
+    function manual() { ta.focus(); ta.select(); setStatus('Press Cmd+C to copy, then paste it into the chat.', ''); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setStatus('Copied. Paste it into the chat with Claude.', 'ok'); }, manual);
+    } else { manual(); }
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    if (!backend) return;
+    var notes = {};
+    document.querySelectorAll('[data-note]').forEach(function (ta) { if (ta.value.trim()) notes[ta.dataset.note] = ta.value.trim().slice(0, 1000); });
+    var best = {}; ['start', 'picture', 'text', 'check'].forEach(function (k) { var v = picked('part-' + k); if (v) best[k] = v; });
+    var payload = { round: ROUND.id, favourite: picked('fav'), least: picked('least'), best: best, why: why.value.trim().slice(0, 1000), notes: notes, savedAt: new Date().toISOString() };
+    var btn = document.getElementById('save');
+    if (backend === 'copy') { renderReveal(payload); showCopy(payload); return; }
+    btn.disabled = true; setStatus('Saving...');
+    var done = function () { setStatus(SAVED_MSG, 'ok'); renderReveal(payload); refresh(); };
+    if (backend === 'claude') {
+      docRef.set(payload).then(done).catch(function (e) { setStatus(e && e.code === 'invalid_argument' ? 'Your account can view this page but not save picks.' : 'Saving failed. Try again in a moment.', 'err'); refresh(); });
+    } else {
+      fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done(); })
+        .catch(function () { setStatus('Saving failed. Is the local server still running?', 'err'); refresh(); });
+    }
+  });
+})();
+</script>
