@@ -1,0 +1,1430 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taste Rounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one lesson at a time in a reading column, letter tabs above, a decision sheet below. */
+:root {
+  --bg: #f6f7fa; --panel: #ffffff; --fg: #1b2030; --muted: #5b6275; --line: #dde1ea;
+  --accent: #3a56d4; --accent-soft: #e8ecfb; --good: #1d8a4e; --bad: #c2412d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body); }
+[hidden] { display: none !important; }
+.page { max-width: 780px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+h2 { font-size: 1.2rem; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.intro { display: grid; gap: 8px; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.steps { margin: 6px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 2px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { position: relative; font: 600 1rem var(--font-display); min-width: 48px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.tab .seen { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.tab.is-seen .seen { background: var(--good); }
+.tab.decide { padding: 0 16px; }
+.tab:focus-visible, .nav button:focus-visible, .save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 16px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lesson-tag { font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lesson-body { min-width: 0; overflow-x: auto; }
+.note { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.note em { font-style: normal; opacity: .75; }
+textarea, .why { font: inherit; font-size: .95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.nav button { font: 500 .95rem var(--font-body); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.decision { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 18px; }
+.row { display: grid; gap: 8px; }
+.row > span { font-weight: 600; }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--line); font: 600 1rem var(--font-display); cursor: pointer; background: var(--bg); }
+.pick input:checked + span { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled + span { opacity: .35; cursor: not-allowed; }
+.save { justify-self: start; font: 600 1rem var(--font-display); padding: 12px 22px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+.save:disabled { opacity: .5; cursor: not-allowed; }
+.copybox { display: grid; gap: 8px; }
+.copybox p { margin: 0; color: var(--muted); font-size: .9rem; }
+.copybox textarea { font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--good); } .status.err { color: var(--bad); }
+.reveal { display: grid; gap: 10px; }
+.reveal-table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tr.fav td:first-child { color: var(--good); font-weight: 700; }
+tr.least td:first-child { color: var(--bad); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<main class="page">
+  <section class="intro">
+    <span class="eyebrow">Round 1, explanations</span>
+    <h1>Reward and return</h1>
+    <p>Six versions explain the same idea in different ways. They are blind: who wrote them and which approach they use stays hidden until you save. About 10 minutes.</p>
+    <ol class="steps"><li>Read each version as a learner, and try its check at the end.</li><li>Note anywhere it lost or confused you (optional).</li><li>Pick your favourite and your least favourite, and say why in one line.</li></ol>
+  </section>
+  <nav class="tabs" role="tablist" aria-label="Versions"><button type="button" class="tab" role="tab" id="tab-A" aria-controls="lesson-A" data-letter="A">A<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-B" aria-controls="lesson-B" data-letter="B">B<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-C" aria-controls="lesson-C" data-letter="C">C<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-D" aria-controls="lesson-D" data-letter="D">D<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-E" aria-controls="lesson-E" data-letter="E">E<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-F" aria-controls="lesson-F" data-letter="F">F<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab decide" id="tab-decide" data-letter="decide">Decide</button></nav>
+  <article class="lesson" id="lesson-A" data-letter="A" hidden><header class="lesson-head"><span class="lesson-tag">Version A</span></header><div class="lesson-body"><section class="variant" data-variant="V5">
+  <style>
+    [data-variant="V5"] table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-block: 0.75rem;
+    }
+    [data-variant="V5"] th,
+    [data-variant="V5"] td {
+      padding: 0.4rem 0.55rem;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+    [data-variant="V5"] button,
+    [data-variant="V5"] textarea {
+      padding: 0.45rem 0.65rem;
+      border: 1px solid var(--line);
+      border-radius: 0.35rem;
+      background: var(--panel);
+      color: var(--fg);
+      font: inherit;
+    }
+    [data-variant="V5"] button,
+    [data-variant="V5"] summary {
+      cursor: pointer;
+    }
+    [data-variant="V5"] :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [data-variant="V5"] textarea {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      margin-block: 0.4rem 0.65rem;
+    }
+    [data-variant="V5"] [data-explanation],
+    [data-variant="V5"] fieldset {
+      margin-block-start: 1rem;
+    }
+    [data-variant="V5"] fieldset {
+      border: 1px solid var(--line);
+    }
+    [data-variant="V5"] .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    [data-variant="V5"] button[aria-pressed="true"] {
+      border-color: var(--accent);
+    }
+    [data-variant="V5"] button.right {
+      border-color: var(--good);
+      color: var(--good);
+    }
+    [data-variant="V5"] button.wrong {
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+    [data-variant="V5"] [role="status"]:empty {
+      margin: 0;
+    }
+  </style>
+
+  <h2>Reward and return</h2>
+  <p>Each path shows what one agent, or player, earns in a three-step game. Look only at step 1. Which agent is doing better so far?</p>
+
+  <table id="v5-paths" aria-label="Earnings by step">
+    <thead>
+      <tr>
+        <th scope="col">Path</th>
+        <th scope="col">Step 1</th>
+        <th scope="col" data-later hidden>Step 2</th>
+        <th scope="col" data-later hidden>Step 3</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">A</th>
+        <td>2</td>
+        <td data-later hidden>0</td>
+        <td data-later hidden>10</td>
+      </tr>
+      <tr>
+        <th scope="row">B</th>
+        <td>5</td>
+        <td data-later hidden>0</td>
+        <td data-later hidden>0</td>
+      </tr>
+    </tbody>
+  </table>
+  <button type="button" data-reveal aria-expanded="false" aria-controls="v5-paths v5-explanation">Reveal steps 2 and 3</button>
+
+  <div id="v5-explanation" data-explanation hidden>
+    <label>
+      In one sentence, why can the agent that earns less now end up ahead?
+      <textarea rows="2"></textarea>
+    </label>
+    <details>
+      <summary>Show model answer</summary>
+      <p>Path A starts behind, but its final 10 can make up the gap while Path B earns nothing after step 1.</p>
+    </details>
+
+    <p>The environment, here the game, gives the agent a <strong>reward</strong> after each step. It’s one number that says how good that step was, like the rent collected that turn.</p>
+    <p>The <strong>return</strong> adds up rewards from this step through the end of the episode, or one run of the game. The agent aims for the highest return, so a move that pays nothing now can still be best.</p>
+
+    <p><strong>Discounting</strong> gives later rewards less weight. The discount factor gamma (γ) satisfies 0 ≤ γ &lt; 1. A reward <var>k</var> steps away counts γ<sup><var>k</var></sup> as much. The future is less certain, and γ &lt; 1 keeps the total finite in endless tasks when rewards stay within a fixed range.</p>
+    <p>Label the rewards <var>r</var><sub>1</sub>, <var>r</var><sub>2</sub>, <var>r</var><sub>3</sub>, and so on. The discounted return from step 1 is <var>G</var> = <var>r</var><sub>1</sub> + γ·<var>r</var><sub>2</sub> + γ<sup>2</sup>·<var>r</var><sub>3</sub> + …</p>
+
+    <table aria-label="Discounted returns from step 1">
+      <thead>
+        <tr>
+          <th scope="col">γ</th>
+          <th scope="col">Path A</th>
+          <th scope="col">Path B</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">0.9</th>
+          <td><strong>10.1 wins</strong></td>
+          <td>5</td>
+        </tr>
+        <tr>
+          <th scope="row">0.5</th>
+          <td>4.5</td>
+          <td><strong>5 wins</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>With the larger γ, the agent is more far-sighted and Path A wins. With the smaller γ, the agent is more short-sighted and Path B wins.</p>
+
+    <fieldset>
+      <legend>At γ = 0.5, which path has the higher return?</legend>
+      <div class="options">
+        <button type="button" data-answer="a" aria-pressed="false">Path A</button>
+        <button type="button" data-answer="b" aria-pressed="false">Path B</button>
+        <button type="button" data-answer="tie" aria-pressed="false">They tie</button>
+      </div>
+      <p role="status" aria-atomic="true"></p>
+    </fieldset>
+  </div>
+
+  <script>
+    (() => {
+      const section = document.currentScript.closest('[data-variant="V5"]');
+      const reveal = section.querySelector('[data-reveal]');
+      const laterCells = section.querySelectorAll('[data-later]');
+      const explanation = section.querySelector('[data-explanation]');
+      const options = section.querySelectorAll('[data-answer]');
+      const feedback = section.querySelector('[role="status"]');
+
+      reveal.addEventListener('click', () => {
+        const expanded = reveal.getAttribute('aria-expanded') === 'true';
+        for (const cell of laterCells) cell.hidden = expanded;
+        explanation.hidden = expanded;
+        reveal.setAttribute('aria-expanded', String(!expanded));
+        reveal.textContent = expanded ? 'Reveal steps 2 and 3' : 'Show only step 1';
+      });
+
+      for (const option of options) {
+        option.addEventListener('click', () => {
+          const correct = option.dataset.answer === 'b';
+          for (const button of options) {
+            button.setAttribute('aria-pressed', String(button === option));
+            button.classList.remove('right', 'wrong');
+          }
+          option.classList.add(correct ? 'right' : 'wrong');
+          feedback.textContent = correct
+            ? 'Yes, Path B’s 5 now beats Path A’s discounted return of 4.5.'
+            : 'Not quite. Path B wins because its 5 now is greater than Path A’s discounted return of 4.5.';
+        });
+      }
+    })();
+  </script>
+</section></div><label class="note" for="note-A"><span>Where did Version A lose or confuse you? <em>optional</em></span><textarea id="note-A" rows="2" data-note="A" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-B" data-letter="B" hidden><header class="lesson-head"><span class="lesson-tag">Version B</span></header><div class="lesson-body"><section class="variant" data-variant="V3">
+<style>
+  [data-variant="V3"]{color:var(--fg);font-size:16px;line-height:1.5}
+  [data-variant="V3"] p{margin:.55em 0}
+  [data-variant="V3"] .try{font-weight:600}
+  [data-variant="V3"] svg{display:block;width:100%;height:auto}
+  [data-variant="V3"] .hdr{fill:var(--muted);font-size:12px}
+  [data-variant="V3"] .plabel{fill:var(--fg);font-size:13px;font-weight:600}
+  [data-variant="V3"] .circ{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+  [data-variant="V3"] .raw{fill:var(--fg);font-weight:600}
+  [data-variant="V3"] .wt{fill:var(--muted);font-size:11px}
+  [data-variant="V3"] .gval{fill:var(--fg);font-size:15px;font-weight:700}
+  [data-variant="V3"] .row.win .gval,[data-variant="V3"] .row.win .plabel{fill:var(--accent)}
+  [data-variant="V3"] .row.win .circ{stroke:var(--accent)}
+  [data-variant="V3"] .gamma{display:flex;align-items:center;gap:.7em;margin:.6em 0 .2em}
+  [data-variant="V3"] .gamma label{font-weight:600}
+  [data-variant="V3"] .gamma input{flex:1;accent-color:var(--accent)}
+  [data-variant="V3"] .gout{font-variant-numeric:tabular-nums;min-width:5.5em}
+  [data-variant="V3"] .hints{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:0 0 .4em}
+  [data-variant="V3"] .formula{font-size:13px;color:var(--muted)}
+  [data-variant="V3"] .opts{display:flex;gap:.5em;margin:.4em 0}
+  [data-variant="V3"] .opts button{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.35em .9em;font:inherit;cursor:pointer}
+  [data-variant="V3"] .opts button:hover{border-color:var(--accent)}
+  [data-variant="V3"] .fb.ok{color:var(--good)}
+  [data-variant="V3"] .fb.no{color:var(--bad)}
+</style>
+
+<p class="try">Drag the slider: as γ grows, find the point where Path A overtakes Path B.</p>
+
+<svg viewBox="0 0 660 244" role="img" aria-label="Two paths of three rewards each. Future rewards shrink as gamma discounts them, and each row shows its total return G.">
+  <text class="hdr" x="110" y="24" text-anchor="middle">step 1 (now)</text>
+  <text class="hdr" x="240" y="24" text-anchor="middle">step 2</text>
+  <text class="hdr" x="370" y="24" text-anchor="middle">step 3</text>
+  <text class="hdr" x="545" y="24" text-anchor="middle">return</text>
+
+  <g class="row win" data-row="A" data-cy="95">
+    <text class="plabel" x="42" y="100" text-anchor="middle">Path A</text>
+    <g class="tok" data-k="0" data-reward="2">
+      <circle class="circ" cx="110" cy="95" r="32"/>
+      <text class="raw" x="110" y="102" text-anchor="middle" font-size="21">2</text>
+      <text class="wt" x="110" y="142" text-anchor="middle">2 now</text>
+    </g>
+    <g class="tok" data-k="1" data-reward="0">
+      <circle class="circ" cx="240" cy="95" r="30" opacity="0.935"/>
+      <text class="raw" x="240" y="102" text-anchor="middle" font-size="20">0</text>
+      <text class="wt" x="240" y="140" text-anchor="middle">γ·0 = 0</text>
+    </g>
+    <g class="tok" data-k="2" data-reward="10">
+      <circle class="circ" cx="370" cy="95" r="28.2" opacity="0.877"/>
+      <text class="raw" x="370" y="102" text-anchor="middle" font-size="19">10</text>
+      <text class="wt" x="370" y="138.2" text-anchor="middle">γ²·10 = 8.1</text>
+    </g>
+    <text class="gval" x="545" y="100" text-anchor="middle">G = 10.1</text>
+  </g>
+
+  <g class="row" data-row="B" data-cy="185">
+    <text class="plabel" x="42" y="190" text-anchor="middle">Path B</text>
+    <g class="tok" data-k="0" data-reward="5">
+      <circle class="circ" cx="110" cy="185" r="32"/>
+      <text class="raw" x="110" y="192" text-anchor="middle" font-size="21">5</text>
+      <text class="wt" x="110" y="232" text-anchor="middle">5 now</text>
+    </g>
+    <g class="tok" data-k="1" data-reward="0">
+      <circle class="circ" cx="240" cy="185" r="30" opacity="0.935"/>
+      <text class="raw" x="240" y="192" text-anchor="middle" font-size="20">0</text>
+      <text class="wt" x="240" y="230" text-anchor="middle">γ·0 = 0</text>
+    </g>
+    <g class="tok" data-k="2" data-reward="0">
+      <circle class="circ" cx="370" cy="185" r="28.2" opacity="0.877"/>
+      <text class="raw" x="370" y="192" text-anchor="middle" font-size="19">0</text>
+      <text class="wt" x="370" y="228.2" text-anchor="middle">γ²·0 = 0</text>
+    </g>
+    <text class="gval" x="545" y="190" text-anchor="middle">G = 5</text>
+  </g>
+</svg>
+
+<div class="gamma">
+  <label for="v3-gamma">γ</label>
+  <input type="range" id="v3-gamma" min="0" max="0.99" step="0.01" value="0.9">
+  <output class="gout" for="v3-gamma">γ = 0.9</output>
+</div>
+<div class="hints"><span>0: short-sighted</span><span>0.99: far-sighted</span></div>
+
+<p>Each circle is a reward: the single number the environment (the game around the player) pays the agent (the player) after that step, like rent collected this turn. The bold number on the right is the return: every reward still to come, and the agent maximises that total, not this step's reward, so a move that pays nothing now can still be best. Discounting multiplies a reward once per step of delay, so one k steps away counts &gamma; to the power k: small &gamma; is short-sighted, large &gamma; far-sighted, and &gamma; below 1 also keeps the total finite when a game could run forever.</p>
+
+<p class="formula">Discounted return from step 1: G = r₁ + γ·r₂ + γ²·r₃ + ..., with 0 ≤ γ &lt; 1.</p>
+
+<div class="check">
+  <p class="q">Quick check: with γ = 0.2, which path earns the higher return?</p>
+  <div class="opts">
+    <button type="button">Path A</button>
+    <button type="button" data-correct="1">Path B</button>
+    <button type="button">They tie</button>
+  </div>
+  <p class="fb" hidden></p>
+</div>
+
+<script>
+(function () {
+  var sec = null;
+  if (document.currentScript && document.currentScript.closest) {
+    sec = document.currentScript.closest('[data-variant="V3"]');
+  }
+  if (!sec) { sec = document.querySelector('[data-variant="V3"]'); }
+  if (!sec || sec.getAttribute('data-v3-ready')) { return; }
+  sec.setAttribute('data-v3-ready', '1');
+
+  function fmt(x) { return (+x.toFixed(2)).toString(); }
+
+  var slider = sec.querySelector('.gamma input[type="range"]');
+  var gout = sec.querySelector('.gout');
+  var rows = {};
+  ['A', 'B'].forEach(function (id) {
+    var rowEl = sec.querySelector('.row[data-row="' + id + '"]');
+    var toks = [].map.call(rowEl.querySelectorAll('.tok'), function (t) {
+      return {
+        circ: t.querySelector('.circ'),
+        raw: t.querySelector('.raw'),
+        wt: t.querySelector('.wt'),
+        k: parseInt(t.getAttribute('data-k'), 10),
+        reward: parseFloat(t.getAttribute('data-reward'))
+      };
+    });
+    rows[id] = {
+      el: rowEl,
+      toks: toks,
+      g: rowEl.querySelector('.gval'),
+      cy: parseFloat(rowEl.getAttribute('data-cy'))
+    };
+  });
+
+  function update() {
+    var g = parseFloat(slider.value);
+    gout.textContent = 'γ = ' + fmt(g);
+    var totals = {};
+    ['A', 'B'].forEach(function (id) {
+      var row = rows[id];
+      var total = 0;
+      row.toks.forEach(function (t) {
+        var s = Math.pow(g, t.k);
+        var w = t.reward * s;
+        total += w;
+        var rad = 12 + 20 * s;
+        var fs = Math.max(9, Math.round(rad * 0.66));
+        t.circ.setAttribute('r', rad.toFixed(2));
+        t.circ.setAttribute('opacity', (0.35 + 0.65 * s).toFixed(3));
+        t.raw.setAttribute('font-size', String(fs));
+        t.raw.setAttribute('y', (row.cy + fs * 0.35).toFixed(1));
+        t.wt.setAttribute('y', (row.cy + rad + 15).toFixed(1));
+        t.wt.textContent = t.k === 0
+          ? t.reward + ' now'
+          : (t.k === 1 ? 'γ' : 'γ²') + '·' + t.reward + ' = ' + fmt(w);
+      });
+      row.g.textContent = 'G = ' + fmt(total);
+      totals[id] = total;
+    });
+    rows.A.el.classList[totals.A > totals.B + 1e-9 ? 'add' : 'remove']('win');
+    rows.B.el.classList[totals.B > totals.A + 1e-9 ? 'add' : 'remove']('win');
+  }
+  slider.addEventListener('input', update);
+  update();
+
+  var fb = sec.querySelector('.fb');
+  [].forEach.call(sec.querySelectorAll('.opts button'), function (b) {
+    b.addEventListener('click', function () {
+      var ok = b.getAttribute('data-correct') === '1';
+      fb.hidden = false;
+      fb.className = 'fb ' + (ok ? 'ok' : 'no');
+      fb.textContent = ok
+        ? "Right. Path A totals 2 + 0.04·10 = 2.4, under Path B's 5: a small γ makes the distant 10 barely count."
+        : "Not quite. Path A totals 2 + 0.04·10 = 2.4, so Path B's 5 is higher: a small γ makes the far reward almost invisible.";
+    });
+  });
+})();
+</script>
+</section>
+</div><label class="note" for="note-B"><span>Where did Version B lose or confuse you? <em>optional</em></span><textarea id="note-B" rows="2" data-note="B" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-C" data-letter="C" hidden><header class="lesson-head"><span class="lesson-tag">Version C</span></header><div class="lesson-body"><section class="variant" data-variant="V6">
+  <style>
+    [data-variant="V6"] {
+      color: var(--fg);
+      background: var(--bg);
+      font-family: inherit;
+      line-height: 1.6;
+      max-width: 46rem;
+      padding: 1.25rem 1.25rem 1.5rem;
+    }
+    [data-variant="V6"] h3 {
+      font-size: 1.15rem;
+      margin: 0 0 0.75rem;
+      letter-spacing: 0.01em;
+    }
+    [data-variant="V6"] h4 {
+      font-size: 0.95rem;
+      margin: 1.25rem 0 0.4rem;
+      color: var(--fg);
+    }
+    [data-variant="V6"] p {
+      margin: 0 0 0.6rem;
+    }
+    [data-variant="V6"] dl {
+      margin: 0;
+      padding: 0;
+    }
+    [data-variant="V6"] dt {
+      font-weight: 600;
+      margin-top: 0.6rem;
+    }
+    [data-variant="V6"] dd {
+      margin: 0.1rem 0 0;
+      color: var(--muted);
+    }
+    [data-variant="V6"] code,
+    [data-variant="V6"] .v6-math {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+    }
+    [data-variant="V6"] .v6-formula {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.6rem 0.75rem;
+      margin: 0.75rem 0;
+      text-align: center;
+    }
+    [data-variant="V6"] ol,
+    [data-variant="V6"] ul {
+      margin: 0.35rem 0 0;
+      padding-left: 1.15rem;
+    }
+    [data-variant="V6"] li {
+      margin-bottom: 0.35rem;
+    }
+    [data-variant="V6"] table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 0.5rem 0 0.25rem;
+      font-size: 0.95rem;
+    }
+    [data-variant="V6"] th,
+    [data-variant="V6"] td {
+      border: 1px solid var(--line);
+      padding: 0.4rem 0.55rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    [data-variant="V6"] th {
+      background: var(--panel);
+      font-weight: 600;
+    }
+    [data-variant="V6"] .v6-check {
+      margin-top: 1.25rem;
+      border-top: 1px solid var(--line);
+      padding-top: 0.9rem;
+    }
+    [data-variant="V6"] .v6-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.6rem 0 0;
+    }
+    [data-variant="V6"] .v6-opts button {
+      font: inherit;
+      font-size: 0.95rem;
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.4rem 0.85rem;
+      cursor: pointer;
+    }
+    [data-variant="V6"] .v6-opts button:hover,
+    [data-variant="V6"] .v6-opts button:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+    [data-variant="V6"] .v6-opts button[aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    [data-variant="V6"] .v6-opts button.v6-right {
+      border-color: var(--good);
+      color: var(--good);
+    }
+    [data-variant="V6"] .v6-opts button.v6-wrong {
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+    [data-variant="V6"] .v6-feedback {
+      margin: 0.6rem 0 0;
+      min-height: 1.6em;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-variant="V6"] .v6-feedback {
+        transition: opacity 140ms ease-in;
+      }
+    }
+  </style>
+
+  <h3>Reward and return</h3>
+
+  <p>
+    Reinforcement learning (RL) is learning from a stream of numbers. The agent is the
+    learner that acts and the environment is everything it acts on. After every step the
+    environment reports one number.
+  </p>
+
+  <h4>Definitions</h4>
+  <dl>
+    <dt>Step t</dt>
+    <dd>
+      One interaction: the agent acts, the environment changes, and it reports a number.
+      Steps are numbered 1, 2, 3, ...
+    </dd>
+    <dt>Reward <span class="v6-math">r<sub>t</sub></span></dt>
+    <dd>
+      A single scalar number, the environment's score for step t only. It says how good that
+      one moment was. In Monopoly, the rent collected this turn is a reward.
+    </dd>
+    <dt>Episode</dt>
+    <dd>
+      The sequence of steps from the start of the task to its end. Its rewards are
+      <span class="v6-math">r<sub>1</sub>, r<sub>2</sub>, r<sub>3</sub>, ...</span>
+    </dd>
+    <dt>Return <span class="v6-math">G</span></dt>
+    <dd>
+      The discounted sum of the rewards still to come in the episode. It is what the agent
+      tries to make large.
+    </dd>
+    <dt>Discount factor <span class="v6-math">&gamma;</span></dt>
+    <dd>
+      A number with 0 &le; <span class="v6-math">&gamma;</span> &lt; 1, applied once per step
+      of delay. A reward k steps away enters the sum multiplied by
+      <span class="v6-math">&gamma;<sup>k</sup></span>.
+    </dd>
+  </dl>
+
+  <p class="v6-formula">
+    G = r<sub>1</sub> + &gamma;&middot;r<sub>2</sub> + &gamma;<sup>2</sup>&middot;r<sub>3</sub> + ...
+  </p>
+
+  <h4>Two consequences</h4>
+  <ol>
+    <li>
+      The agent maximises the return, not the current reward. An action that earns 0 now can
+      be the best action, because it changes what comes next.
+    </li>
+    <li>
+      <span class="v6-math">&gamma;</span> sets the horizon. Small
+      <span class="v6-math">&gamma;</span> gives a short-sighted agent, large
+      <span class="v6-math">&gamma;</span> a far-sighted one. Discounting exists because the
+      future is less certain, and
+      <span class="v6-math">&gamma;</span> &lt; 1 keeps the total finite in tasks that never
+      end.
+    </li>
+  </ol>
+
+  <h4>Example</h4>
+  <p>Two paths, three steps each. Path A pays 2, 0, 10. Path B pays 5, 0, 0.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Return</th>
+        <th>Path A: 2, 0, 10</th>
+        <th>Path B: 5, 0, 0</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="v6-math">&gamma; = 0.9</span></td>
+        <td><span class="v6-math">2 + 0.9&middot;0 + 0.81&middot;10 = 10.1</span></td>
+        <td><span class="v6-math">5</span></td>
+      </tr>
+      <tr>
+        <td><span class="v6-math">&gamma; = 0.5</span></td>
+        <td><span class="v6-math">2 + 0 + 0.25&middot;10 = 4.5</span></td>
+        <td><span class="v6-math">5</span></td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    At <span class="v6-math">&gamma; = 0.9</span> Path A is better. At
+    <span class="v6-math">&gamma; = 0.5</span> Path B is better, although A ends with the
+    larger single reward.
+  </p>
+
+  <div class="v6-check">
+    <p><strong>Check.</strong> A path pays rewards 2, 0, 10. What is its return at &gamma; = 0.5?</p>
+    <div class="v6-opts" role="group" aria-label="Answer options">
+      <button type="button" data-ans="12" aria-pressed="false">12</button>
+      <button type="button" data-ans="6" aria-pressed="false">6</button>
+      <button type="button" data-ans="4.5" aria-pressed="false">4.5</button>
+    </div>
+    <p class="v6-feedback" role="status" aria-live="polite"></p>
+  </div>
+
+  <script>
+    (function () {
+      var section = document.querySelector('[data-variant="V6"]');
+      if (!section) return;
+      var buttons = section.querySelectorAll('.v6-opts button');
+      var feedback = section.querySelector('.v6-feedback');
+      var messages = {
+        right: 'The reward two steps away counts 0.25·10 = 2.5, so the return is 2 + 0 + 2.5 = 4.5.',
+        wrong: 'Not quite. Each step of delay multiplies the reward by gamma, so 10 counts as 0.25 times 10 = 2.5 and the return is 4.5, not the plain sum.'
+      };
+
+      function clearStates() {
+        for (var i = 0; i < buttons.length; i += 1) {
+          buttons[i].classList.remove('v6-right', 'v6-wrong');
+          buttons[i].setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      for (var i = 0; i < buttons.length; i += 1) {
+        buttons[i].addEventListener('click', function (event) {
+          var button = event.currentTarget;
+          var correct = button.getAttribute('data-ans') === '4.5';
+          clearStates();
+          button.setAttribute('aria-pressed', 'true');
+          button.classList.add(correct ? 'v6-right' : 'v6-wrong');
+          feedback.textContent = correct ? messages.right : messages.wrong;
+        });
+      }
+    })();
+  </script>
+</section>
+</div><label class="note" for="note-C"><span>Where did Version C lose or confuse you? <em>optional</em></span><textarea id="note-C" rows="2" data-note="C" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-D" data-letter="D" hidden><header class="lesson-head"><span class="lesson-tag">Version D</span></header><div class="lesson-body"><section class="variant" data-variant="V1">
+<style>
+[data-variant="V1"]{color:var(--fg);background:var(--bg);font-family:inherit;line-height:1.55;max-width:min(42rem,100%)}
+[data-variant="V1"] p{margin:0 0 .8rem}
+[data-variant="V1"] h3{margin:1.1rem 0 .4rem;font-size:1.05rem}
+[data-variant="V1"] .v1-story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:.9rem 1rem;margin:0 0 1rem}
+[data-variant="V1"] .v1-story p:last-child{margin-bottom:0}
+[data-variant="V1"] .v1-paths{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:0 0 1rem}
+[data-variant="V1"] .v1-path{border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;background:var(--panel)}
+[data-variant="V1"] .v1-path strong{display:block}
+[data-variant="V1"] .v1-path span{color:var(--muted);font-size:.92rem}
+[data-variant="V1"] table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem;font-size:.95rem}
+[data-variant="V1"] th,[data-variant="V1"] td{border:1px solid var(--line);padding:.4rem .6rem;text-align:left}
+[data-variant="V1"] th{background:var(--panel)}
+[data-variant="V1"] .v1-formula{border:2px solid var(--accent);background:var(--panel);border-radius:10px;padding:.9rem 1rem;margin:.6rem 0 1.2rem;text-align:center}
+[data-variant="V1"] .v1-formula .eq{font-size:1.25rem;font-weight:600;margin:0 0 .4rem}
+[data-variant="V1"] .v1-formula .note{color:var(--muted);font-size:.92rem;margin:0}
+[data-variant="V1"] .v1-check{border-top:1px solid var(--line);padding-top:.8rem}
+[data-variant="V1"] .v1-opts{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}
+[data-variant="V1"] .v1-opts button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.4rem .8rem;cursor:pointer}
+[data-variant="V1"] .v1-opts button:hover,[data-variant="V1"] .v1-opts button:focus-visible{border-color:var(--accent);outline:none}
+[data-variant="V1"] .v1-opts button.right{border-color:var(--good);color:var(--good)}
+[data-variant="V1"] .v1-opts button.wrong{border-color:var(--bad);color:var(--bad)}
+[data-variant="V1"] .v1-fb{min-height:1.4rem;margin:.3rem 0 0}
+[data-variant="V1"] .v1-fb.right{color:var(--good)}
+[data-variant="V1"] .v1-fb.wrong{color:var(--bad)}
+@media (max-width:480px){[data-variant="V1"] .v1-paths{grid-template-columns:1fr}}
+</style>
+
+<div class="v1-story">
+<p>You are playing Monopoly and it is your turn. Another player is about to land near your streets, and you have two ways to play it.</p>
+<p>You can take a quick 5 in rent right now, and then collect nothing more. Or you can buy an unremarkable street for a small 2 in rent, skip a turn of income, and then complete the set and collect 10.</p>
+<p><strong>Which move is better?</strong></p>
+</div>
+
+<div class="v1-paths">
+<div class="v1-path"><strong>Path A: invest</strong><span>2, then 0, then 10</span></div>
+<div class="v1-path"><strong>Path B: cash in</strong><span>5, then 0, then 0</span></div>
+</div>
+
+<h3>Reward and return</h3>
+<p>The number the game hands you after each step is called the <strong>reward</strong>. It says how good that one moment was. Rent collected this turn is a reward.</p>
+<p>But a good player does not chase this turn's reward. They care about the <strong>return</strong>, which is the total of all rewards from now until the episode ends. An episode is one full game. Path A starts with a weak 2 and even a 0, yet its total can beat Path B. A move that pays nothing now can be the best move.</p>
+
+<h3>How far ahead do you look?</h3>
+<p>A payoff far away is less certain, since you might get bankrupted first. So we shrink future rewards with a number called <strong>gamma</strong> (γ), with 0 ≤ γ &lt; 1. A reward that is k steps away counts γ^k as much. This also keeps the total finite in games that never end.</p>
+<p>A small γ makes the player short-sighted. A large γ makes the player far-sighted.</p>
+
+<table>
+<tr><th></th><th>Path A</th><th>Path B</th></tr>
+<tr><td>γ = 0.9</td><td>2 + 0.9·0 + 0.81·10 = 10.1</td><td>5</td></tr>
+<tr><td>γ = 0.5</td><td>2 + 0 + 0.25·10 = 4.5</td><td>5</td></tr>
+</table>
+<p>The far-sighted player picks A. The short-sighted player picks B.</p>
+
+<h3>The same idea as a formula</h3>
+<p>Call the rewards r1, r2, r3 and so on. The discounted return from step 1, written G, is:</p>
+<div class="v1-formula">
+<p class="eq">G = r1 + γ·r2 + γ²·r3 + ...</p>
+<p class="note">Each step of delay multiplies a reward by one more γ.</p>
+</div>
+
+<div class="v1-check">
+<p><strong>Quick check.</strong> With γ = 0.5, which path does the player prefer?</p>
+<div class="v1-opts" role="group" aria-label="Answer options">
+<button type="button" data-ok="0">Path A</button>
+<button type="button" data-ok="1">Path B</button>
+<button type="button" data-ok="0">They are equal</button>
+</div>
+<p class="v1-fb" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+(function(){
+var root=document.currentScript.closest('[data-variant="V1"]');
+if(!root)return;
+var btns=root.querySelectorAll('.v1-opts button');
+var fb=root.querySelector('.v1-fb');
+btns.forEach(function(b){
+b.addEventListener('click',function(){
+btns.forEach(function(x){x.classList.remove('right','wrong');});
+var ok=b.getAttribute('data-ok')==='1';
+b.classList.add(ok?'right':'wrong');
+fb.className='v1-fb '+(ok?'right':'wrong');
+fb.textContent=ok
+?'Correct. Path B is worth 5 and Path A is worth only 4.5, so the short-sighted player cashes in.'
+:'Not quite. At γ = 0.5 Path A is worth 4.5 and Path B is worth 5, so Path B wins.';
+});
+});
+})();
+</script>
+</section></div><label class="note" for="note-D"><span>Where did Version D lose or confuse you? <em>optional</em></span><textarea id="note-D" rows="2" data-note="D" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-E" data-letter="E" hidden><header class="lesson-head"><span class="lesson-tag">Version E</span></header><div class="lesson-body"><section class="variant" data-variant="V4">
+  <style>
+    [data-variant="V4"] {
+      color: var(--fg);
+      line-height: 1.6;
+      max-width: 46rem;
+    }
+    [data-variant="V4"] p {
+      margin: 0 0 0.75rem;
+    }
+    [data-variant="V4"] .v4-lead {
+      color: var(--muted);
+      border-left: 2px solid var(--line);
+      padding-left: 0.75rem;
+    }
+    [data-variant="V4"] strong {
+      color: var(--fg);
+    }
+    [data-variant="V4"] .v4-formula {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+      padding: 0.5rem 0.7rem;
+      margin: 0 0 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+      overflow-x: auto;
+    }
+    [data-variant="V4"] .v4-paths {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      margin: 1rem 0;
+    }
+    @media (min-width: 34rem) {
+      [data-variant="V4"] .v4-paths {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    [data-variant="V4"] .v4-path {
+      border: 1px solid var(--line);
+      border-radius: 0.4rem;
+      padding: 0.6rem 0.7rem;
+      background: var(--bg);
+    }
+    [data-variant="V4"] .v4-path h4 {
+      margin: 0 0 0.5rem;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    [data-variant="V4"] .v4-chips {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 0.5rem;
+    }
+    [data-variant="V4"] .v4-chip {
+      flex: 1;
+      text-align: center;
+      border-radius: 0.35rem;
+      border: 1px solid var(--line);
+      padding: 0.3rem 0.2rem;
+      background: var(--panel);
+      transition: border-color 150ms ease;
+    }
+    [data-variant="V4"] .v4-chip b {
+      display: block;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    [data-variant="V4"] .v4-chip span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    [data-variant="V4"] .v4-path p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    [data-variant="V4"] table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.5rem 0 1rem;
+      font-size: 0.9rem;
+    }
+    [data-variant="V4"] th,
+    [data-variant="V4"] td {
+      border-bottom: 1px solid var(--line);
+      padding: 0.4rem 0.5rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    [data-variant="V4"] thead th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    [data-variant="V4"] tbody th {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    [data-variant="V4"] td.v4-win {
+      color: var(--accent);
+    }
+    [data-variant="V4"] .v4-check {
+      border-top: 1px solid var(--line);
+      padding-top: 0.9rem;
+      margin-top: 1.2rem;
+    }
+    [data-variant="V4"] .v4-check p.v4-q {
+      margin: 0 0 0.6rem;
+    }
+    [data-variant="V4"] .v4-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    [data-variant="V4"] .v4-opts button {
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--fg);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 0.35rem;
+      padding: 0.4rem 0.9rem;
+      cursor: pointer;
+    }
+    [data-variant="V4"] .v4-opts button:hover {
+      border-color: var(--accent);
+    }
+    [data-variant="V4"] .v4-opts button[data-state="right"] {
+      border-color: var(--good);
+      color: var(--good);
+    }
+    [data-variant="V4"] .v4-opts button[data-state="wrong"] {
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+    [data-variant="V4"] .v4-fb {
+      margin: 0.7rem 0 0;
+      min-height: 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    [data-variant="V4"] .v4-fb[data-tone="right"] {
+      color: var(--good);
+    }
+    [data-variant="V4"] .v4-fb[data-tone="wrong"] {
+      color: var(--bad);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-variant="V4"] .v4-chip {
+        transition: none;
+      }
+    }
+  </style>
+
+  <p class="v4-lead">You already know two signals from language modelling: a per-token loss on one guess, and a score handed to a whole generation once the sequence is finished.</p>
+
+  <p>Reinforcement learning (RL) splits that in two. The <strong>reward</strong> is the per-token signal: one number the environment, meaning the game the agent acts in, gives back after each step to say how good that moment was. Collecting rent this turn is a reward of 2. The <strong>return</strong> is the sequence score: the total of the rewards from now on, over the rest of the episode, one whole game. The agent does not maximise this step's reward, it maximises the return, so a move that pays nothing now can be the best move, just as a token that looks weak on its own can belong to the best sequence.</p>
+
+  <p><strong>Discounting</strong> weights nearer terms more. Each reward is multiplied by gamma (γ) once per step of delay, with 0 ≤ γ &lt; 1, so a reward k steps away counts γ<sup>k</sup> as much. A small γ makes the agent short-sighted, a large γ makes it far-sighted. The future is less certain, and γ &lt; 1 keeps the total finite in tasks that never end.</p>
+
+  <p>Rewards are written r1, r2, r3, and so on, and the discounted return from the first step is:</p>
+  <p class="v4-formula">G = r1 + γ·r2 + γ²·r3 + ...</p>
+
+  <p>Where the bridge stops: in RL the agent's own actions change what comes next, so the sequence is written as it goes, and the reward comes from an environment that reacts, not from a fixed dataset label.</p>
+
+  <div class="v4-paths">
+    <div class="v4-path">
+      <h4>Path A</h4>
+      <div class="v4-chips">
+        <div class="v4-chip"><b>2</b><span>r1</span></div>
+        <div class="v4-chip"><b>0</b><span>r2</span></div>
+        <div class="v4-chip"><b>10</b><span>r3</span></div>
+      </div>
+      <p>Buys a plain street now, loses a turn of income, then completes the set.</p>
+    </div>
+    <div class="v4-path">
+      <h4>Path B</h4>
+      <div class="v4-chips">
+        <div class="v4-chip"><b>5</b><span>r1</span></div>
+        <div class="v4-chip"><b>0</b><span>r2</span></div>
+        <div class="v4-chip"><b>0</b><span>r3</span></div>
+      </div>
+      <p>Takes a quick 5 now, then gets nothing.</p>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Setting</th>
+        <th scope="col">Path A</th>
+        <th scope="col">Path B</th>
+        <th scope="col">Wins</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">γ = 0.9</th>
+        <td>2 + 0.9·0 + 0.81·10 = 10.1</td>
+        <td>5</td>
+        <td class="v4-win">A wins (far-sighted agent)</td>
+      </tr>
+      <tr>
+        <th scope="row">γ = 0.5</th>
+        <td>2 + 0 + 0.25·10 = 4.5</td>
+        <td>5</td>
+        <td class="v4-win">B wins (short-sighted agent)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="v4-check">
+    <p class="v4-q"><strong>Check.</strong> At γ = 0.5, what is the return of Path A, with rewards 2, 0, 10?</p>
+    <div class="v4-opts" role="group" aria-label="Answer options">
+      <button type="button" data-value="4.5">4.5</button>
+      <button type="button" data-value="10.1">10.1</button>
+      <button type="button" data-value="12">12</button>
+    </div>
+    <p class="v4-fb" role="status" aria-live="polite"></p>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('[data-variant="V4"]');
+      if (!root) return;
+      var buttons = root.querySelectorAll('.v4-opts button');
+      var feedback = root.querySelector('.v4-fb');
+      if (!buttons.length || !feedback) return;
+
+      var messages = {
+        '4.5': { tone: 'right', text: 'Right: 2 + 0 + 0.25·10 = 4.5, so the quick 5 wins at this setting.' },
+        '10.1': { tone: 'wrong', text: 'Not quite: 10.1 is the γ = 0.9 answer, and at γ = 0.5 the late 10 is discounted twice.' },
+        '12': { tone: 'wrong', text: 'Not quite: adding the raw rewards ignores discounting, and 2 + 0 + 0.25·10 = 4.5.' }
+      };
+
+      function clear() {
+        for (var i = 0; i < buttons.length; i += 1) {
+          buttons[i].removeAttribute('data-state');
+          buttons[i].setAttribute('aria-pressed', 'false');
+        }
+      }
+
+      function choose(event) {
+        var button = event.currentTarget;
+        var value = button.getAttribute('data-value');
+        var message = messages[value];
+        if (!message) return;
+        clear();
+        button.setAttribute('data-state', message.tone);
+        button.setAttribute('aria-pressed', 'true');
+        feedback.setAttribute('data-tone', message.tone);
+        feedback.textContent = message.text;
+      }
+
+      for (var i = 0; i < buttons.length; i += 1) {
+        buttons[i].setAttribute('aria-pressed', 'false');
+        buttons[i].addEventListener('click', choose);
+      }
+    })();
+  </script>
+</section>
+</div><label class="note" for="note-E"><span>Where did Version E lose or confuse you? <em>optional</em></span><textarea id="note-E" rows="2" data-note="E" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-F" data-letter="F" hidden><header class="lesson-head"><span class="lesson-tag">Version F</span></header><div class="lesson-body"><section class="variant" data-variant="V2">
+<style>
+  [data-variant="V2"] {
+    max-width: 660px;
+    font: inherit;
+    color: var(--fg);
+    line-height: 1.55;
+  }
+  [data-variant="V2"] h3 {
+    margin: 18px 0 6px;
+    font-size: 1.05em;
+  }
+  [data-variant="V2"] p {
+    margin: 8px 0;
+  }
+  [data-variant="V2"] .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin: 12px 0;
+  }
+  [data-variant="V2"] .bet-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0 6px;
+  }
+  [data-variant="V2"] button.bet {
+    font: inherit;
+    color: var(--fg);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+  [data-variant="V2"] button.bet:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  [data-variant="V2"] button.bet[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: bold;
+  }
+  [data-variant="V2"] button.bet:disabled {
+    cursor: default;
+    opacity: 0.85;
+  }
+  [data-variant="V2"] .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  [data-variant="V2"] .calc {
+    margin: 6px 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-variant="V2"] .calc li {
+    margin: 4px 0;
+  }
+  [data-variant="V2"] .bars {
+    margin: 10px 0 2px;
+  }
+  [data-variant="V2"] .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  [data-variant="V2"] .bar-label {
+    width: 108px;
+    flex: none;
+    font-size: 0.9em;
+    color: var(--muted);
+  }
+  [data-variant="V2"] .bar-track {
+    flex: 1;
+  }
+  [data-variant="V2"] .bar {
+    height: 14px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  [data-variant="V2"] .bar.other {
+    background: var(--muted);
+  }
+  [data-variant="V2"] .bar-num {
+    width: 48px;
+    flex: none;
+    font-size: 0.9em;
+  }
+  [data-variant="V2"] .check-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 8px 0;
+  }
+  [data-variant="V2"] input.answer {
+    font: inherit;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    width: 8.5em;
+  }
+  [data-variant="V2"] button.check {
+    font: inherit;
+    color: var(--fg);
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 7px 14px;
+    cursor: pointer;
+  }
+  [data-variant="V2"] button.check:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+  [data-variant="V2"] .fb {
+    margin: 6px 0 0;
+  }
+  [data-variant="V2"] .fb.good {
+    color: var(--good);
+  }
+  [data-variant="V2"] .fb.bad {
+    color: var(--bad);
+  }
+  [data-variant="V2"] .bet-note {
+    color: var(--muted);
+    font-size: 0.92em;
+    margin: 4px 0 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-variant="V2"] .reveal {
+      animation: v2-fade-in 400ms ease-out;
+    }
+    @keyframes v2-fade-in {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+</style>
+
+<h3>Bet first, theory later</h3>
+<p>You own both paths in a Monopoly-like game. Path A buys a street now, skips a turn of income, then completes the set and collects 10. Path B takes a quick 5 now, then gets nothing. Which plan is better? Trust your gut.</p>
+<div class="bet-row">
+  <button type="button" class="bet" data-path="A" aria-pressed="false">Path A: patient (2, 0, 10)</button>
+  <button type="button" class="bet" data-path="B" aria-pressed="false">Path B: quick (5, 0, 0)</button>
+</div>
+<p class="bet-note" data-v2="bet-note">Pick one to lock in your bet.</p>
+
+<h3>Two words to keep</h3>
+<p>A <strong>reward</strong> is a single number the environment, here the game, gives the agent (the player) after each step. It says how good that one moment was, like the rent collected this turn. The <strong>return</strong> is the total of the rewards from now on, over the rest of the episode, meaning the game from here to its end. The agent does not maximise this step's reward; it maximises the return, so a move that pays nothing now can still be the best move.</p>
+<p>Rewards that arrive later are <strong>discounted</strong>: a reward k steps away counts &gamma;<sup>k</sup> as much, with 0 &le; &gamma; &lt; 1. A smaller &gamma; makes the agent short-sighted, a larger &gamma; far-sighted. Two reasons: the future is less certain, and &gamma; below 1 keeps the total finite in endless tasks.</p>
+
+<h3>Worked example, &gamma; = 0.9</h3>
+<p>The discounted return from step 1 is <span class="mono">G = r<sub>1</sub> + &gamma;&middot;r<sub>2</sub> + &gamma;<sup>2</sup>&middot;r<sub>3</sub></span>. Here is Path A, step by step:</p>
+<ul class="calc">
+  <li><span class="mono">r<sub>1</sub> = 2</span>, it arrives now, so it counts fully: <span class="mono">2</span></li>
+  <li><span class="mono">r<sub>2</sub> = 0</span>, one step later, so it counts &gamma; times: <span class="mono">0.9 &middot; 0 = 0</span></li>
+  <li><span class="mono">r<sub>3</sub> = 10</span>, two steps later, so it counts &gamma;<sup>2</sup> times: <span class="mono">0.9<sup>2</sup> &middot; 10 = 8.1</span></li>
+  <li><span class="mono">G = 2 + 0 + 8.1 = 10.1</span></li>
+</ul>
+<p>Path B: <span class="mono">G = 5</span>. Looking far ahead, Path A wins, 10.1 against 5.</p>
+<div class="bars" aria-label="Bar chart of returns with gamma 0.9: Path A 10.1, Path B 5">
+  <div class="bar-row"><span class="bar-label mono">A: G = 10.1</span><span class="bar-track"><span class="bar" style="display:block;width:100%"></span></span><span class="bar-num mono">10.1</span></div>
+  <div class="bar-row"><span class="bar-label mono">B: G = 5</span><span class="bar-track"><span class="bar other" style="display:block;width:49.5%"></span></span><span class="bar-num mono">5</span></div>
+</div>
+
+<h3>Your turn, &gamma; = 0.5</h3>
+<p>Same Path A, a shorter-sighted agent. Fill in the missing final number:</p>
+<div class="panel">
+  <p class="mono">G = 2 + 0.5&middot;0 + 0.5<sup>2</sup>&middot;10 = <span>___</span></p>
+  <div class="check-row">
+    <label class="mono" for="v2-answer" style="display:none">Answer</label>
+    <input id="v2-answer" class="answer" type="text" inputmode="decimal" autocomplete="off" placeholder="your number">
+    <button type="button" class="check" data-v2="check-btn">Check</button>
+  </div>
+  <p class="fb" data-v2="feedback" hidden></p>
+</div>
+
+<script>
+(function () {
+  var root = document.currentScript.closest('section[data-variant="V2"]');
+  var betNote = root.querySelector('[data-v2="bet-note"]');
+  var bet = null;
+
+  root.querySelectorAll('button.bet').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      bet = btn.getAttribute('data-path');
+      root.querySelectorAll('button.bet').forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        b.disabled = true;
+      });
+      betNote.classList.add('reveal');
+      betNote.textContent = 'Bet locked in: Path ' + bet + '. Keep reading, the verdict comes at the end.';
+    });
+  });
+
+  var input = root.querySelector('input.answer');
+  var checkBtn = root.querySelector('[data-v2="check-btn"]');
+  var feedback = root.querySelector('[data-v2="feedback"]');
+
+  function verdict() {
+    if (bet === 'A') {
+      return 'Your gut said Path A: it wins far-sighted, 10.1 against 5, and loses short-sighted, 4.5 against 5.';
+    }
+    if (bet === 'B') {
+      return 'Your gut said Path B: it loses far-sighted, 10.1 against 5, and wins short-sighted, 4.5 against 5.';
+    }
+    return 'No bet was locked in: which path wins depends on how far ahead the agent looks, and that is what gamma sets.';
+  }
+
+  function showFeedback(ok, text) {
+    feedback.hidden = false;
+    feedback.classList.remove('good', 'bad', 'reveal');
+    void feedback.offsetWidth;
+    feedback.classList.add(ok ? 'good' : 'bad', 'reveal');
+    feedback.textContent = text;
+  }
+
+  function submit() {
+    var raw = input.value.trim().replace(',', '.');
+    var value = parseFloat(raw);
+    if (raw !== '' && !isNaN(value) && Math.abs(value - 4.5) < 1e-9) {
+      showFeedback(true, 'Yes, 4.5: with this gamma the short-sighted agent prefers Path B\'s quick 5. ' + verdict());
+      input.disabled = true;
+      checkBtn.disabled = true;
+    } else {
+      showFeedback(false, 'Not quite. The delayed 10 is two steps away, so it counts 0.5 squared times: 0.25 times 10 is 2.5, and 2 + 0 + 2.5 is 4.5. Try again. ' + verdict());
+    }
+  }
+
+  checkBtn.addEventListener('click', submit);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { submit(); }
+  });
+})();
+</script>
+</section>
+</div><label class="note" for="note-F"><span>Where did Version F lose or confuse you? <em>optional</em></span><textarea id="note-F" rows="2" data-note="F" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article>
+  <div class="nav" id="lesson-nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next version</button></div>
+  <section class="decision" id="decision" hidden aria-labelledby="decide-title">
+    <h2 id="decide-title">Your picks</h2>
+    <div class="row"><span>Favourite</span><div class="picks" role="radiogroup" aria-label="Favourite"><label class="pick"><input type="radio" name="fav" value="A" id="fav-A"><span>A</span></label><label class="pick"><input type="radio" name="fav" value="B" id="fav-B"><span>B</span></label><label class="pick"><input type="radio" name="fav" value="C" id="fav-C"><span>C</span></label><label class="pick"><input type="radio" name="fav" value="D" id="fav-D"><span>D</span></label><label class="pick"><input type="radio" name="fav" value="E" id="fav-E"><span>E</span></label><label class="pick"><input type="radio" name="fav" value="F" id="fav-F"><span>F</span></label></div></div>
+    <div class="row"><span>Least favourite</span><div class="picks" role="radiogroup" aria-label="Least favourite"><label class="pick"><input type="radio" name="least" value="A" id="least-A"><span>A</span></label><label class="pick"><input type="radio" name="least" value="B" id="least-B"><span>B</span></label><label class="pick"><input type="radio" name="least" value="C" id="least-C"><span>C</span></label><label class="pick"><input type="radio" name="least" value="D" id="least-D"><span>D</span></label><label class="pick"><input type="radio" name="least" value="E" id="least-E"><span>E</span></label><label class="pick"><input type="radio" name="least" value="F" id="least-F"><span>F</span></label></div></div>
+    <label class="row" for="why"><span>Why, in one line</span><textarea id="why" class="why" rows="2" placeholder="What made the favourite work for you, and the other not?"></textarea></label>
+    <button type="button" class="save" id="save" disabled>Save my picks</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="copybox" id="copy-box" hidden><p>This copy of the page cannot save. Copy your picks and paste them into the chat with Claude.</p><textarea id="copy-text" rows="7" readonly></textarea><button type="button" class="save" id="copy-btn">Copy picks</button></div>
+    <div class="reveal" id="reveal" hidden><h2>Behind each version</h2><div class="reveal-table"><table><thead><tr><th>Version</th><th>Approach</th><th>Inspired by</th><th>Written by</th></tr></thead><tbody id="reveal-body"></tbody></table></div></div>
+  </section>
+</main>
+<script id="reveal-data" type="application/json">{"A": {"approach": "Contrasting cases", "moves": "two paths side by side, explain to yourself why the early winner loses", "inspired_by": "Contrasting cases, self-explanation research", "writer": "GPT-6.2-Sol via Codex"}, "B": {"approach": "Playground before notation", "moves": "one slider for gamma, mostly visual, names given after you play", "inspired_by": "Explorable explanations (Nicky Case, Distill), Brilliant", "writer": "GLM 5.3"}, "C": {"approach": "Formal first, textbook style", "moves": "precise definitions and the formula first, example last", "inspired_by": "Sutton and Barto", "writer": "DeepSeek V4.1 Flash"}, "D": {"approach": "Story with a stake", "moves": "Monopoly decision first, then the terms, formula boxed at the end", "inspired_by": "Story hooks (Nicky Case), concrete before abstract", "writer": "Claude Sonnet 5.5 via Antigravity"}, "E": {"approach": "Bridge from ML and LLMs", "moves": "explains return through sequence-level scores you already know, says where the analogy breaks", "inspired_by": "Building on prior knowledge", "writer": "DeepSeek V4.1 Flash"}, "F": {"approach": "Prediction bet and worked example", "moves": "bet first, worked calculation, then a half-done example you finish", "inspired_by": "Retrieval practice, worked-example research (Sweller)", "writer": "GLM 5.3"}}</script>
+<script id="round-data" type="application/json">{"id": "r1", "concept": "Reward and return"}</script>
+<script>
+(function () {
+  var REVEAL = JSON.parse(document.getElementById('reveal-data').textContent);
+  var ROUND = JSON.parse(document.getElementById('round-data').textContent);
+  var letters = Object.keys(REVEAL).sort();
+  var order = letters.concat(['decide']);
+  var current = letters[0];
+  var draftKey = 'taste-rounds-draft-' + ROUND.id;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var draft = {};
+  try { draft = JSON.parse(load(draftKey) || '{}') || {}; } catch (e) { draft = {}; }
+
+  function show(letter) {
+    current = letter;
+    letters.forEach(function (l) { document.getElementById('lesson-' + l).hidden = l !== letter; });
+    document.getElementById('decision').hidden = letter !== 'decide';
+    document.getElementById('lesson-nav').hidden = letter === 'decide';
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.letter === letter)); });
+    if (letter !== 'decide') { document.getElementById('tab-' + letter).classList.add('is-seen'); }
+    var i = order.indexOf(letter);
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').textContent = i === letters.length - 1 ? 'Decide' : 'Next version';
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.letter); }); });
+  document.getElementById('prev').addEventListener('click', function () { show(order[Math.max(0, order.indexOf(current) - 1)]); });
+  document.getElementById('next').addEventListener('click', function () { show(order[Math.min(order.length - 1, order.indexOf(current) + 1)]); });
+
+  document.querySelectorAll('[data-note]').forEach(function (ta) {
+    ta.value = (draft.notes && draft.notes[ta.dataset.note]) || '';
+    ta.addEventListener('input', function () { draft.notes = draft.notes || {}; draft.notes[ta.dataset.note] = ta.value; store(draftKey, JSON.stringify(draft)); });
+  });
+  var why = document.getElementById('why');
+  why.value = draft.why || '';
+  why.addEventListener('input', function () { draft.why = why.value; store(draftKey, JSON.stringify(draft)); refresh(); });
+
+  function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function refresh() {
+    var fav = picked('fav'), least = picked('least');
+    document.querySelectorAll('input[name="least"]').forEach(function (r) { r.disabled = r.value === fav; if (r.disabled && r.checked) r.checked = false; });
+    document.querySelectorAll('input[name="fav"]').forEach(function (r) { r.disabled = r.value === picked('least'); });
+    document.getElementById('save').disabled = !(fav && picked('least') && why.value.trim().length >= 3) || !backend;
+  }
+  document.querySelectorAll('.picks input').forEach(function (r) { r.addEventListener('change', function () { draft[r.name] = r.value; store(draftKey, JSON.stringify(draft)); refresh(); }); });
+  ['fav', 'least'].forEach(function (n) { if (draft[n]) { var el = document.getElementById(n + '-' + draft[n]); if (el) el.checked = true; } });
+
+  function setStatus(msg, kind) { var s = document.getElementById('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function renderReveal(saved) {
+    var body = document.getElementById('reveal-body');
+    body.textContent = '';
+    letters.forEach(function (l) {
+      var r = REVEAL[l], tr = document.createElement('tr');
+      if (saved.favourite === l) tr.className = 'fav';
+      if (saved.least === l) tr.className = 'least';
+      [l + (saved.favourite === l ? ' (favourite)' : saved.least === l ? ' (least)' : ''), r.approach + ': ' + r.moves, r.inspired_by, r.writer].forEach(function (txt) {
+        var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('reveal').hidden = false;
+  }
+
+  var backend = null, docRef = null;
+  var apiUrl = '/api/picks/' + encodeURIComponent(ROUND.id);
+  var SAVED_MSG = 'Saved. You can change your picks and save again.';
+  function setBackend(b) {
+    backend = b;
+    document.getElementById('save').textContent = b === 'copy' ? 'Show my picks to copy' : 'Save my picks';
+    refresh();
+  }
+  refresh();
+  show(current);
+  var isLocal = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then(function (db) {
+      if (!db) { setBackend('copy'); return; }
+      docRef = db.doc('rounds/' + ROUND.id);
+      setBackend('claude');
+      var timer = setTimeout(function () { setStatus('Saved picks could not be loaded yet.', 'err'); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        if (snap.exists) { renderReveal(snap.data()); setStatus(SAVED_MSG, 'ok'); }
+        refresh();
+      }, function () { clearTimeout(timer); setStatus('Saved picks could not be loaded.', 'err'); });
+    }, function () { setBackend('copy'); });
+  } else if (isLocal) {
+    fetch(apiUrl, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) { setBackend('local'); if (s && s.favourite) { renderReveal(s); setStatus(SAVED_MSG, 'ok'); } })
+      .catch(function () { setBackend('copy'); });
+  } else {
+    setBackend('copy');
+  }
+
+  function showCopy(payload) {
+    var box = document.getElementById('copy-box'), ta = document.getElementById('copy-text');
+    ta.value = 'Taste round ' + ROUND.id + ' picks:\n' + JSON.stringify(payload, null, 1);
+    box.hidden = false;
+    setStatus('');
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    var ta = document.getElementById('copy-text');
+    function manual() { ta.focus(); ta.select(); setStatus('Press Cmd+C to copy, then paste it into the chat.', ''); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setStatus('Copied. Paste it into the chat with Claude.', 'ok'); }, manual);
+    } else { manual(); }
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    if (!backend) return;
+    var notes = {};
+    document.querySelectorAll('[data-note]').forEach(function (ta) { if (ta.value.trim()) notes[ta.dataset.note] = ta.value.trim().slice(0, 1000); });
+    var payload = { round: ROUND.id, favourite: picked('fav'), least: picked('least'), why: why.value.trim().slice(0, 1000), notes: notes, savedAt: new Date().toISOString() };
+    var btn = document.getElementById('save');
+    if (backend === 'copy') { renderReveal(payload); showCopy(payload); return; }
+    btn.disabled = true; setStatus('Saving...');
+    var done = function () { setStatus(SAVED_MSG, 'ok'); renderReveal(payload); refresh(); };
+    if (backend === 'claude') {
+      docRef.set(payload).then(done).catch(function (e) { setStatus(e && e.code === 'invalid_argument' ? 'Your account can view this page but not save picks.' : 'Saving failed. Try again in a moment.', 'err'); refresh(); });
+    } else {
+      fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done(); })
+        .catch(function () { setStatus('Saving failed. Is the local server still running?', 'err'); refresh(); });
+    }
+  });
+})();
+</script>
