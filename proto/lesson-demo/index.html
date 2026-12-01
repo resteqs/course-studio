@@ -64,6 +64,23 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
 .dl-hint-link { background: none; border: 0; color: var(--ink-3); text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; padding: .3rem 0; }
 .dl-done { text-align: center; padding: 1.2rem 0 .4rem; }
 .dl-done h2 { margin: .4rem 0; }
+/* Squircle corners: continuous curvature instead of circular arcs. Browsers without corner-shape keep round corners.
+   Squircles read tighter than circles at the same radius, so the radii are about 40% larger. Pills stay round. */
+@supports (corner-shape: squircle) {
+  *, *::before, *::after { corner-shape: squircle; }
+  .progress-track, .progress-fill, .btn-tactile, .dl-partnext, .icon-ghost, .page-dot { corner-shape: round; }
+  body.mode-mission .choice-tile { border-radius: 20px; }
+  body.mode-mission .choice-key { border-radius: 11px; }
+  body.mode-mission .dl-quiz .beat-feedback { border-radius: 26px; }
+  body.mode-mission .dl-fb-icon { border-radius: 16px; }
+  body.mode-mission .dl-calc-box { border-radius: 20px; }
+  body.mode-mission .dl-box { border-radius: 28px; }
+  body.mode-mission .dl-box-icon { border-radius: 18px; }
+  body.mode-mission .kubo-speech-bubble { border-radius: 22px; }
+  body.mode-mission .dl-pop { border-radius: 20px; }
+  body.mode-mission .dl-rail { border-radius: 22px; }
+  body.mode-mission .dl-sound { border-radius: 14px; }
+}
 @media (prefers-reduced-motion: reduce) { .dl-pic [data-part] { transition: none; } }
 </style>
 </head>
@@ -424,6 +441,24 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
   // The rail marks the step being read, so scrolling back up moves the highlight with you.
   var viewing = 0;
   if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { viewing = beats.indexOf(e.target); markRail(); } }); }, { root: root, rootMargin: '-35% 0px -55% 0px' }); beats.forEach(function (b) { io.observe(b); }); }
+  // Pictures are SVG, which CSS corner-shape can't reach: redraw rounded boxes as squircles (superellipse, exponent 4,
+  // radius about 40% larger, like the CSS boxes). Capsules (radius at least half the height) stay round.
+  function squircleRects(root) {
+    root.querySelectorAll('.dl-pic svg rect').forEach(function (r) {
+      var rx = parseFloat(r.getAttribute('rx') || r.getAttribute('ry') || '0'); if (!(rx > 0)) return;
+      var x = parseFloat(r.getAttribute('x') || '0'), y = parseFloat(r.getAttribute('y') || '0'), w = parseFloat(r.getAttribute('width')), h = parseFloat(r.getAttribute('height'));
+      if (!(w > 0 && h > 0) || rx >= Math.min(w, h) / 2 - 0.5) return;
+      var R = Math.min(rx * 1.4, w / 2, h / 2), n = 4, N = 12, pts = [];
+      var centres = [[x + w - R, y + R, -Math.PI / 2], [x + w - R, y + h - R, 0], [x + R, y + h - R, Math.PI / 2], [x + R, y + R, Math.PI]];
+      centres.forEach(function (c) { for (var i = 0; i <= N; i++) { var t = c[2] + (i / N) * Math.PI / 2, ct = Math.cos(t), st = Math.sin(t);
+        pts.push((c[0] + R * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n)).toFixed(2) + ' ' + (c[1] + R * Math.sign(st) * Math.pow(Math.abs(st), 2 / n)).toFixed(2)); } });
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      Array.prototype.slice.call(r.attributes).forEach(function (a) { if (['x', 'y', 'width', 'height', 'rx', 'ry'].indexOf(a.name) < 0) path.setAttribute(a.name, a.value); });
+      path.setAttribute('d', 'M' + pts.join(' L') + ' Z');
+      r.parentNode.replaceChild(path, r);
+    });
+  }
+  if (window.CSS && CSS.supports && CSS.supports('corner-shape', 'squircle')) squircleRects(thread);
   var dots = beats.map(function (b, i) {
     var d = document.createElement('button'); d.type = 'button'; d.className = 'is-ahead';
     d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + (srcSteps[i].getAttribute('data-title') || ''));
