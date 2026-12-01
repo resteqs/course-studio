@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-theme-pref="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="/course-studio/">
+<script src="/course-studio/theme-init.js"></script>
+<link rel="stylesheet" href="/course-studio/style.css">
+<link rel="stylesheet" href="/course-studio/vendor/katex/katex.min.css">
+<style>
+/* Research additions, in the app's own tokens. Lesson SVGs use the older names, mapped here. */
+:root { --fg: var(--ink); --muted: var(--ink-3); --panel: var(--surface); --good: var(--go); --bad: var(--danger); }
+.dl-term, .dl-ref { color: var(--ink); font-weight: 650; border-bottom: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); background: none; padding: 0 .05em; }
+.dl-ref { border-bottom-style: dotted; cursor: help; position: relative; }
+.dl-ref-old-unused { content: attr(data-tldr); position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 280px; white-space: normal; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong, var(--line)); border-radius: 12px; padding: .5rem .7rem; font-size: .88rem; font-weight: 500; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.dl-ref:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.dl-key { border-left: 4px solid var(--accent); background: var(--accent-tint); border-radius: 0 14px 14px 0; padding: .65rem .9rem; font-weight: 650; }
+/* Thread starts at the top: the app centres it, which makes content jump when feedback appears. */
+body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
+#app-root { scroll-snap-type: y mandatory; }
+.lesson-thread > .lesson-beat { min-height: calc(var(--root-h, 70vh) - 40px); scroll-snap-align: start; box-sizing: border-box; }
+.dl-calc-box { display: table; margin: .5rem auto .9rem; background: var(--stage, var(--surface)); border: 1px solid var(--line); border-radius: 14px; padding: .65rem 1.2rem; box-shadow: 0 3px 0 var(--line); }
+.dl-calc { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); line-height: 1.9; white-space: pre; }
+.dl-box { display: grid; grid-template-columns: 44px 1fr; gap: .15rem .9rem; align-items: start; border: 2px solid var(--box-edge, var(--accent)); background: var(--surface); border-radius: 20px; padding: .9rem 1.1rem 1rem; margin: .7rem 0 1.1rem; box-shadow: 0 5px 0 var(--box-lip, var(--accent-lip, var(--accent))); }
+.dl-box-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 14px; background: var(--box-edge, var(--accent)); color: var(--box-on, var(--on-accent, #000)); display: grid; place-items: center; box-shadow: 0 3px 0 var(--box-lip, var(--accent-lip, var(--accent))); }
+.dl-box-icon svg { width: 24px; height: 24px; }
+.dl-def { }
+.dl-def-term { font-size: 1.15rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
+.dl-def-body { color: var(--ink-2); line-height: 1.5; }
+.dl-pop { position: fixed; z-index: 50; max-width: 300px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong, var(--line)); border-radius: 14px; padding: .6rem .8rem .65rem; box-shadow: 0 4px 0 var(--line-strong, var(--line)), 0 12px 28px rgba(0,0,0,.28); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; }
+.dl-pop.on { opacity: 1; transform: none; }
+.dl-pop b { display: block; font-size: .95rem; margin-bottom: .15rem; }
+.dl-pop span { display: block; font-size: .9rem; color: var(--ink-2); line-height: 1.45; }
+.dl-pop::before { content: ""; position: absolute; top: -7px; left: var(--arrow-x, 18px); width: 12px; height: 12px; background: var(--surface); border-left: 1px solid var(--line-strong, var(--line)); border-top: 1px solid var(--line-strong, var(--line)); transform: rotate(45deg); }
+.dl-rail { position: fixed; right: 40px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 0; align-items: flex-end; padding: 10px 6px 10px 26px; border-radius: 16px; transition: background .2s ease; }
+.dl-rail:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.dl-rail button { position: relative; width: 52px; height: 14px; border: 0; padding: 0; background: none; cursor: pointer; }
+.dl-rail button[hidden] { display: none; }
+.dl-rail button::after { content: ""; position: absolute; right: 0; top: 50%; height: 3px; width: var(--w, 18px); transform: translateY(-50%); border-radius: 2px; background: var(--ink-3); opacity: .6; transition: width .16s ease, opacity .16s ease, height .16s ease; }
+.dl-rail button.on::after { --w: 30px; background: var(--ink); opacity: 1; }
+.dl-rail button:hover::after, .dl-rail button:focus-visible::after { opacity: 1; height: 4px; }
+.dl-rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dl-partbar { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: .3rem; }
+.dl-partbar .count { font-size: .85rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.dl-partnext { font: inherit; font-weight: 700; font-size: .9rem; padding: .35rem .9rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; box-shadow: 0 3px 0 var(--accent-lip, var(--accent)); }
+.dl-partnext:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-lip, var(--accent)); }
+.dl-partnext[disabled] { opacity: .45; cursor: default; box-shadow: none; }
+.dl-pic { margin: .6rem 0 .9rem; text-align: center; }
+.dl-pic svg { width: 100%; max-width: 560px; height: auto; }
+.dl-pic [data-part].dl-hidden { opacity: 0; }
+.dl-pic [data-part] { transition: opacity .35s ease; }
+.dl-formula .dl-box-body { min-width: 0; }
+.dl-formula .lesson-equation { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
+.lesson-equation .legend { text-align: left; font-size: .95rem; margin: .7rem 0 0; padding-left: 1.2rem; }
+.lesson-equation .legend .katex { font-size: 1em; }
+.sym-v { color: var(--accent); } .sym-r { color: var(--go); } .sym-g { color: var(--ink-2); } .sym-a { color: var(--danger); } .sym-s, .sym-sp { color: var(--warn, var(--ink-2)); }
+.dl-quiz .beat-feedback { display: grid; grid-template-columns: 36px 1fr; gap: .1rem .8rem; align-items: start; border-radius: 18px; border: 2px solid var(--fb-edge); background: var(--fb-tint); padding: .75rem 1rem .85rem; margin-top: .8rem; box-shadow: 0 4px 0 var(--fb-lip); }
+.dl-quiz .beat-feedback[hidden] { display: none; }
+.dl-quiz .beat-feedback.ok { --fb-edge: var(--go); --fb-tint: var(--go-tint); --fb-lip: var(--go-lip, var(--go)); }
+.dl-quiz .beat-feedback.err { --fb-edge: var(--danger); --fb-tint: var(--danger-tint); --fb-lip: color-mix(in srgb, var(--danger) 70%, #000); }
+.dl-fb-icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--fb-edge); color: #000; font-weight: 900; box-shadow: 0 3px 0 var(--fb-lip); }
+.dl-sound { font: inherit; background: none; border: 0; color: var(--ink-3); cursor: pointer; padding: .3rem; border-radius: 10px; display: grid; place-items: center; }
+.dl-sound:hover { color: var(--ink); } .dl-sound svg { width: 22px; height: 22px; }
+.dl-hint-link { background: none; border: 0; color: var(--ink-3); text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; padding: .3rem 0; }
+.dl-done { text-align: center; padding: 1.2rem 0 .4rem; }
+.dl-done h2 { margin: .4rem 0; }
+@media (prefers-reduced-motion: reduce) { .dl-pic [data-part] { transition: none; } }
+</style>
+</head>
+<body class="mode-mission">
+<header id="topbar" class="topbar">
+  <div class="lesson-topbar-inner">
+    <div class="lesson-topbar-left"><span class="icon-ghost" aria-hidden="true" style="opacity:.6">&#x2715;</span></div>
+    <div class="progress-track session-progress lesson-progress" role="progressbar" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="progress-fill" style="--progress: 0"></div></div>
+    <div class="lesson-topbar-right"><button type="button" class="dl-sound" aria-label="Sound on" aria-pressed="true"></button></div>
+  </div>
+</header>
+<main id="app-root" class="app-root">
+  <section class="lesson-stage lesson-thread" aria-labelledby="lesson-title"><h1 id="lesson-title" class="sr-only"></h1></section>
+</main>
+<footer id="lesson-footer-host"><div class="lesson-footer-bar"><div class="footer-actions">
+  <span></span>
+  <button type="button" id="btn-primary-footer" class="btn-tactile pill sheen-once go">Continue</button>
+</div></div></footer>
+<template id="dl-content"><div class="lesson" data-title="Learning after every step">
+
+<section class="step" data-title="Recap: learning from runs">
+<p>Last lesson, the robot vacuum learned its <span class="ref" data-tldr="the robot's current guess of the return from a state">estimates</span> from five runs along this route.</p>
+<figure class="pic">
+<svg viewBox="0 0 520 155" role="img" aria-label="The robot's route: hallway, then kitchen, then charger, where the run ends">
+  <text x="65" y="30" text-anchor="middle" fill="var(--muted)" font-size="12">start</text>
+  <text x="455" y="30" text-anchor="middle" fill="var(--muted)" font-size="12">run ends</text>
+  <rect x="10" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="65" y="73" text-anchor="middle" fill="var(--fg)" font-size="16">Hallway</text>
+  <rect x="205" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="260" y="73" text-anchor="middle" fill="var(--fg)" font-size="16">Kitchen</text>
+  <rect x="400" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="455" y="73" text-anchor="middle" fill="var(--fg)" font-size="16">Charger</text>
+  <line x1="124" y1="68" x2="193" y2="68" stroke="var(--muted)" stroke-width="2"/>
+  <polygon points="201,68 191,62 191,74" fill="var(--muted)"/>
+  <line x1="319" y1="68" x2="388" y2="68" stroke="var(--muted)" stroke-width="2"/>
+  <polygon points="396,68 386,62 386,74" fill="var(--muted)"/>
+  <path d="M10,112 L10,122 L510,122 L510,112" fill="none" stroke="var(--line)" stroke-width="2"/>
+  <text x="260" y="144" text-anchor="middle" fill="var(--muted)" font-size="13">one run</text>
+</svg>
+</figure>
+<div class="q"><p class="q-text">After each run, the robot moved its estimate for the hallway part of the way towards one number. Which number?</p>
+<button class="opt" data-ok>The return: all rewards from the hallway until the charger</button>
+<button class="opt" data-hint="Last lesson's rule used G. What does G add up?">The reward from the first step only</button>
+<button class="opt" data-hint="Last lesson's rule used something the robot measured during the run, not another guess.">The kitchen's estimate</button>
+<p class="q-why">Right. The return adds up every reward until the run ends, so the robot had to reach the charger before it could update.</p></div>
+</section>
+
+<section class="step" data-title="Waiting has a cost">
+<figure class="pic">
+<svg viewBox="0 0 520 190" role="img" aria-label="Two timelines: updates only at the end of a run, or updates after every step">
+  <g data-part="1">
+    <text x="20" y="28" fill="var(--fg)" font-size="15">Wait for the end</text>
+    <line x1="40" y1="56" x2="480" y2="56" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="60" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="130" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="200" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="270" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="340" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="410" cy="56" r="6" fill="var(--muted)"/>
+    <circle cx="480" cy="56" r="9" fill="var(--accent)"/>
+    <text x="480" y="84" text-anchor="middle" fill="var(--muted)" font-size="12">run ends</text>
+  </g>
+  <g data-part="2">
+    <text x="20" y="118" fill="var(--fg)" font-size="15">Learn after every step</text>
+    <line x1="40" y1="146" x2="480" y2="146" stroke="var(--line)" stroke-width="2"/>
+    <circle cx="60" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="130" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="200" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="270" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="340" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="410" cy="146" r="8" fill="var(--accent)"/>
+    <circle cx="480" cy="146" r="9" fill="var(--accent)"/>
+  </g>
+  <circle cx="28" cy="177" r="6" fill="var(--muted)"/>
+  <text x="40" y="182" fill="var(--muted)" font-size="12">a step</text>
+  <circle cx="110" cy="177" r="7" fill="var(--accent)"/>
+  <text x="123" y="182" fill="var(--muted)" font-size="12">a step where the robot updates</text>
+</svg>
+</figure>
+<p>With last lesson's method, the robot updates only once a run is over.</p>
+<p>Today it will update after every single step.</p>
+<p>Waiting is slow when runs are long, because the robot learns nothing until it docks.</p>
+<p>Some tasks never end, like a robot that cleans an office all day without docking. There, no <span class="ref" data-tldr="the sum of all rewards from a state until the run ends">return</span> ever arrives, so there is nothing to wait for.</p>
+<p>So here is the answer to your question from last lesson. The robot doesn't have to collect whole runs. It can learn after every step.</p>
+</section>
+
+<section class="step" data-title="A stand-in for the rest">
+<figure class="pic">
+<svg viewBox="0 0 520 160" role="img" aria-label="One step from hallway to kitchen with reward 2; the kitchen's estimate of 4 stands in for the rest of the run">
+  <rect x="10" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="65" y="64" text-anchor="middle" fill="var(--fg)" font-size="16">Hallway</text>
+  <text x="65" y="85" text-anchor="middle" fill="var(--muted)" font-size="13">estimate 4</text>
+  <rect x="205" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="260" y="64" text-anchor="middle" fill="var(--fg)" font-size="16">Kitchen</text>
+  <g data-part="1">
+    <line x1="124" y1="68" x2="193" y2="68" stroke="var(--fg)" stroke-width="2"/>
+    <polygon points="201,68 191,62 191,74" fill="var(--fg)"/>
+    <text x="162" y="56" text-anchor="middle" fill="var(--fg)" font-size="13">reward 2</text>
+  </g>
+  <g data-part="2">
+    <text x="260" y="85" text-anchor="middle" fill="var(--accent)" font-size="13">estimate 4</text>
+    <line x1="319" y1="68" x2="388" y2="68" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"/>
+    <polygon points="396,68 386,62 386,74" fill="var(--muted)"/>
+    <text x="357" y="56" text-anchor="middle" fill="var(--muted)" font-size="12">not seen yet</text>
+    <rect x="400" y="40" width="110" height="56" rx="12" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="455" y="73" text-anchor="middle" fill="var(--muted)" font-size="16">Charger</text>
+    <path d="M205,108 L205,118 L510,118 L510,108" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <text x="357" y="140" text-anchor="middle" fill="var(--accent)" font-size="13">stand-in for the rest of the run</text>
+  </g>
+</svg>
+</figure>
+<p>The robot starts in the hallway, where its estimate is 4.</p>
+<p>It takes one step to the kitchen and gets a reward of 2.</p>
+<p>The rest of the run hasn't happened yet. But the robot already has a guess for it: the kitchen's estimate of 4, learned from earlier runs.</p>
+<p>The robot adds the reward and this guess. The sum is called the <mark class="term">target</mark>.</p>
+<p class="key">The target is the reward just received plus the estimate of the state the robot landed in.</p>
+<div class="calc">target = reward + γ × V(next state)</div>
+<p>This run is short and always ends, so we can skip discounting and use <span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.05556em;">γ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></span>.</p>
+<div class="calc">target = 2 + 4 = 6</div>
+</section>
+
+<section class="step" data-title="The surprise from one step">
+<figure class="pic">
+<svg viewBox="0 0 520 145" role="img" aria-label="Number line: old estimate 4, new estimate 5, target 6">
+  <text x="150" y="40" text-anchor="middle" fill="var(--muted)" font-size="13">old estimate</text>
+  <text x="260" y="40" text-anchor="middle" fill="var(--fg)" font-size="13">new estimate</text>
+  <text x="370" y="40" text-anchor="middle" fill="var(--accent)" font-size="13">target</text>
+  <line x1="158" y1="58" x2="248" y2="58" stroke="var(--fg)" stroke-width="2"/>
+  <polygon points="256,58 246,52 246,64" fill="var(--fg)"/>
+  <line x1="40" y1="80" x2="480" y2="80" stroke="var(--line)" stroke-width="2"/>
+  <line x1="40" y1="74" x2="40" y2="86" stroke="var(--line)" stroke-width="2"/>
+  <line x1="480" y1="74" x2="480" y2="86" stroke="var(--line)" stroke-width="2"/>
+  <circle cx="150" cy="80" r="7" fill="var(--muted)"/>
+  <circle cx="260" cy="80" r="7" fill="var(--fg)"/>
+  <circle cx="370" cy="80" r="7" fill="var(--accent)"/>
+  <text x="40" y="104" text-anchor="middle" fill="var(--muted)" font-size="13">3</text>
+  <text x="150" y="104" text-anchor="middle" fill="var(--muted)" font-size="13">4</text>
+  <text x="260" y="104" text-anchor="middle" fill="var(--fg)" font-size="13">5</text>
+  <text x="370" y="104" text-anchor="middle" fill="var(--accent)" font-size="13">6</text>
+  <text x="480" y="104" text-anchor="middle" fill="var(--muted)" font-size="13">7</text>
+  <path d="M150,114 L150,120 L370,120 L370,114" fill="none" stroke="var(--line)" stroke-width="2"/>
+  <text x="260" y="138" text-anchor="middle" fill="var(--muted)" font-size="13">difference: +2</text>
+</svg>
+</figure>
+<p>The robot compares the target of 6 with its old estimate for the hallway, 4.</p>
+<div class="calc">TD error = 6 − 4 = +2</div>
+<p>This difference is the <mark class="term">TD error</mark>. TD stands for temporal difference, because it compares estimates from two moments in time.</p>
+<div class="defbox"><b>TD error</b> the target minus the current estimate: how much better or worse one step went than the robot expected.</div>
+<p>Here the TD error is positive, so the step went better than expected. The robot moves its estimate part of the way up, with <span class="ref" data-tldr="how far the estimate moves towards its target, here 0.5">step size</span> <span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span></span>.</p>
+<div class="calc">new V(hallway) = 4 + 0.5 × 2 = 5</div>
+</section>
+
+<section class="step" data-title="The second step">
+<figure class="pic">
+<svg viewBox="0 0 520 130" role="img" aria-label="Hallway estimate now 5; the robot is in the kitchen, estimate 4, and steps to the charger with reward 6">
+  <text x="260" y="28" text-anchor="middle" fill="var(--accent)" font-size="12">robot is here</text>
+  <rect x="10" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="65" y="64" text-anchor="middle" fill="var(--fg)" font-size="16">Hallway</text>
+  <text x="65" y="85" text-anchor="middle" fill="var(--good)" font-size="13">estimate 5</text>
+  <rect x="205" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="260" y="64" text-anchor="middle" fill="var(--fg)" font-size="16">Kitchen</text>
+  <text x="260" y="85" text-anchor="middle" fill="var(--muted)" font-size="13">estimate 4</text>
+  <rect x="400" y="40" width="110" height="56" rx="12" fill="var(--panel)" stroke="var(--line)" stroke-width="2"/>
+  <text x="455" y="64" text-anchor="middle" fill="var(--fg)" font-size="16">Charger</text>
+  <text x="455" y="85" text-anchor="middle" fill="var(--muted)" font-size="13">run ends</text>
+  <line x1="124" y1="68" x2="193" y2="68" stroke="var(--line)" stroke-width="2"/>
+  <polygon points="201,68 191,62 191,74" fill="var(--line)"/>
+  <text x="162" y="56" text-anchor="middle" fill="var(--muted)" font-size="13">reward 2</text>
+  <line x1="319" y1="68" x2="388" y2="68" stroke="var(--fg)" stroke-width="2"/>
+  <polygon points="396,68 386,62 386,74" fill="var(--fg)"/>
+  <text x="357" y="56" text-anchor="middle" fill="var(--fg)" font-size="13">reward 6</text>
+</svg>
+</figure>
+<div class="q"><p class="q-text">The robot steps from the kitchen to the charger and gets a reward of 6. What should the charger's estimate be?</p>
+<button class="opt" data-ok>0, because the run ends there</button>
+<button class="opt" data-hint="An estimate counts the rewards still to come. What can still come after the robot docks?">4, like the other rooms</button>
+<button class="opt" data-hint="That reward belongs to the step into the charger. What comes after it?">6, the reward for getting there</button>
+<p class="q-why">Right. After docking, no more rewards can come, so the charger's estimate is 0.</p></div>
+<p>So the kitchen's target uses the reward of 6 and the charger's estimate of 0.</p>
+<div class="calc">target = 6 + 0 = 6</div>
+<div class="calc">TD error = 6 − 4 = +2</div>
+<div class="calc">new V(kitchen) = 4 + 0.5 × 2 = 5</div>
+<p>Both estimates rose from 4 to 5. The hallway got its update one step before the run was over.</p>
+</section>
+
+<section class="step" data-title="The rule">
+<p>Both updates followed the same rule. This way of learning is called <mark class="term">TD learning</mark>, short for temporal-difference learning.</p>
+<div class="defbox"><b>TD learning</b> updating a state's estimate after every step, towards the reward plus the estimate of the next state.</div>
+<div class="formula"><div class="tex-block"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-s"><span class="mord mathnormal">s</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-s"><span class="mord mathnormal">s</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="enclosing sym-a"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">[</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="enclosing sym-r"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0519em;vertical-align:-0.25em;"></span><span class="enclosing sym-g"><span class="mord mathnormal" style="margin-right:0.05556em;">γ</span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-sp"><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-s"><span class="mord mathnormal">s</span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mclose">]</span></span></span></span></span></div>
+<ul class="legend">
+<li><span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-s"><span class="mord mathnormal">s</span></span><span class="mclose">)</span></span></span></span></span> the estimate for the state the robot just left</li>
+<li><span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="enclosing sym-r"><span class="mord mathnormal" style="margin-right:0.02778em;">r</span></span></span></span></span></span> the reward from this one step</li>
+<li><span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="enclosing sym-g"><span class="mord mathnormal" style="margin-right:0.05556em;">γ</span></span></span></span></span></span> the discount, here 1</li>
+<li><span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0019em;vertical-align:-0.25em;"></span><span class="enclosing sym-v"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span></span><span class="mopen">(</span><span class="enclosing sym-sp"><span class="mord"><span class="mord mathnormal">s</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></span> the estimate for the state it landed in</li>
+<li><span class="tex"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="enclosing sym-a"><span class="mord mathnormal" style="margin-right:0.0037em;">α</span></span></span></span></span></span> the step size, here 0.5</li>
+<li>The part in brackets is the TD error.</li>
+</ul></div>
+</section>
+
+<section class="step" data-title="Your turn">
+<p>Try the rule on a new state.</p>
+<div class="q"><p class="q-text">A state has estimate 3. One step gives reward 1 and lands in a state with estimate 4. With α = 0.5 and γ = 1, what is the new estimate?</p>
+<button class="opt" data-hint="Is the target above or below the old estimate of 3? That tells you which way to move.">3</button>
+<button class="opt" data-ok>4</button>
+<button class="opt" data-hint="Check whether this is the target itself. The rule moves only part of the way towards the target.">5</button>
+<button class="opt" data-hint="Start with the target: the reward plus the next state's estimate.">6</button>
+<p class="q-why">Right. The target is 5, so the TD error is +2. Half of 2 is 1, so the estimate rises from 3 to 4.</p></div>
+</section>
+
+<section class="step" data-title="Leaning on a guess">
+<p class="kubo">You just did a full TD update on your own: target, TD error, new estimate.</p>
+<figure class="pic">
+<svg viewBox="0 0 520 170" role="img" aria-label="Hallway estimate: 4 before the run, 5 with TD, 6 when waiting for the end">
+  <text x="20" y="22" fill="var(--fg)" font-size="14">Hallway estimate after one run</text>
+  <text x="200" y="58" text-anchor="end" fill="var(--muted)" font-size="13">before the run</text>
+  <rect x="210" y="40" width="180" height="26" rx="6" fill="var(--line)"/>
+  <text x="400" y="58" fill="var(--fg)" font-size="14">4</text>
+  <text x="200" y="103" text-anchor="end" fill="var(--muted)" font-size="13">TD, after one step</text>
+  <rect x="210" y="85" width="225" height="26" rx="6" fill="var(--accent)"/>
+  <text x="445" y="103" fill="var(--fg)" font-size="14">5</text>
+  <text x="200" y="148" text-anchor="end" fill="var(--muted)" font-size="13">waiting for the end</text>
+  <rect x="210" y="130" width="270" height="26" rx="6" fill="var(--muted)"/>
+  <text x="490" y="148" fill="var(--fg)" font-size="14">6</text>
+</svg>
+</figure>
+<p>Now compare TD with last lesson's method on the same run. Waiting for the end, the robot uses the full <span class="ref" data-tldr="the sum of all rewards from a state until the run ends">return</span> from the hallway.</p>
+<div class="calc">return = 2 + 6 = 8</div>
+<div class="calc">V(hallway) = 4 + 0.5 × (8 − 4) = 6</div>
+<p>TD gave 5 instead. It trusted the kitchen's estimate of 4, but the kitchen's step actually paid 6. So the kitchen's estimate was too low, and it held the hallway back.</p>
+<p class="key">TD learns right away, but it leans on estimates that may still be wrong.</p>
+<p>As the robot keeps stepping, the estimates improve together. Next run, the kitchen's better estimate of 5 will pull the hallway up further.</p>
+</section>
+
+<section class="step" data-title="A new case">
+<p>Imagine a different house, where the kitchen's estimate is far too high.</p>
+<div class="q"><p class="q-text">The robot steps from the hallway into this kitchen. What does the TD update do to the hallway's estimate?</p>
+<button class="opt" data-ok>It pushes the hallway's estimate too high as well</button>
+<button class="opt" data-hint="The target includes the kitchen's estimate. What happens if that estimate is off?">It sets the hallway's estimate to its true value</button>
+<button class="opt" data-hint="Look at what goes into the target: the reward and the next state's estimate.">It leaves the hallway's estimate unchanged</button>
+<p class="q-why">Right. A too-high kitchen estimate makes the target too high, so the update can point the wrong way. Later steps from the kitchen correct its estimate, and the hallway's follows.</p></div>
+</section>
+
+<section class="step" data-title="What's next">
+<p>The TD error is the surprise from one step. TD learning uses it to update after every step, without waiting for the end.</p>
+<p>PPO has a part called the <mark class="term">critic</mark>, which learns state values exactly this way.</p>
+<p>The critic's one-step surprises feed into PPO's <span class="ref" data-tldr="how much better an action is than the policy's average from that state">advantage</span> estimates. The next lesson shows how.</p>
+<p class="kubo">You updated two estimates today without waiting for the run to end.</p>
+</section>
+
+</div></template>
+<script>
+(function () {
+  function kubo(mood, size) {
+    var warm = mood === 'happy', eyeY = warm ? 30.6 : 30.2, eyes = [23.5, 40.5];
+    var mouth = warm ? '<path class="kubo-mouth-smile" d="M26 37.5c2 3.2 10 3.2 12 0" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" fill="none"/>'
+      : mood === 'thinking' ? '<path class="kubo-mouth-smile" d="M28.5 38.2c1.5 1.8 5.5 1.8 7 0" stroke="#18181B" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+      : '<path class="kubo-mouth-smile" d="M27.5 38c1.6 2.2 7.4 2.2 9 0" stroke="#18181B" stroke-width="2.4" stroke-linecap="round" fill="none"/>';
+    var brows = mood === 'thinking' ? 'M18 24q4-3 9-2 M37 23q5-4 9-2' : 'M19 24q4-2 8-1 M37 23q4-1 8 1';
+    return '<span class="kubo-wrap mood-' + mood + ' acc-none shape-cube fx-none" aria-hidden="true"><svg class="kubo-svg" viewBox="0 0 64 60" width="' + size + '" height="' + Math.round(size * .94) + '" fill="none">'
+      + '<g class="kubo-body-group"><ellipse class="kubo-shadow" cx="32" cy="56" rx="18" ry="3.5" fill="currentColor" opacity="0.12"/><g class="kubo-actor"><g class="kubo-breath">'
+      + '<rect x="9" y="13" width="46" height="40" rx="15" fill="var(--kubo-shade)"/><rect x="9" y="10" width="46" height="40" rx="15" fill="var(--kubo-body)"/>'
+      + '<path d="M11 20Q13 10 26 10h15q10 0 13 9l-8-1H20Z" fill="var(--kubo-hi)" opacity=".27"/><path d="M54 19q2 4 2 11v10q-2 12-13 13H26q-7 0-12-5h28q8-2 8-10V25Z" fill="var(--kubo-shade)" opacity=".8"/>'
+      + '<path d="M17 15.5c4-2.5 26-2.5 30 0" stroke="var(--kubo-hi)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0.7"/>'
+      + '<g class="kubo-face-group" data-face-y="0"><g class="kubo-cheeks" fill="var(--mascot-cheek)" opacity="' + (warm ? .9 : .55) + '"><ellipse cx="18" cy="36.5" rx="' + (warm ? 3.2 : 2.6) + '" ry="1.7"/><ellipse cx="46" cy="36.5" rx="' + (warm ? 3.2 : 2.6) + '" ry="1.7"/></g>'
+      + '<path class="kubo-brows" d="' + brows + '" stroke="#18181B" stroke-width="1.55" stroke-linecap="round"/>'
+      + '<g class="kubo-eyes"><g class="kubo-eyes-open">' + eyes.map(function (x) { return '<ellipse cx="' + x + '" cy="' + eyeY + '" rx="5.2" ry="' + (warm ? 4.2 : 5.2) + '" fill="#fff"/>'; }).join('')
+      + '<g class="kubo-pupils">' + eyes.map(function (x) { return '<circle cx="' + x + '" cy="' + eyeY + '" r="2.35" fill="#18181B"/><circle cx="' + (x + .8) + '" cy="' + (eyeY - 1) + '" r=".8" fill="#fff"/>'; }).join('') + '</g></g>'
+      + '<path class="kubo-lids" d="M19 31q4.5 3 9 0 M36 31q4.5 3 9 0" stroke="#18181B" stroke-width="2.2" stroke-linecap="round"/></g>'
+      + '<g class="kubo-mouth">' + mouth + '<ellipse class="kubo-mouth-talk" cx="32" cy="39" rx="4.2" ry="3.0" fill="#18181B"/></g></g>'
+      + '</g></g></g></svg></span>';
+  }
+  function setRootH() { document.documentElement.style.setProperty('--root-h', document.getElementById('app-root').clientHeight + 'px'); }
+  setRootH(); window.addEventListener('resize', setRootH);
+  // Sounds: the app's own files and volumes; a speaker toggle mutes them (remembered per browser).
+  var SFX_VOLUME = { tap: 0.55, 'continue': 0.75, correct: 0.85, wrong: 0.7, achievement: 0.9 }, pools = {};
+  var muted = false; try { muted = localStorage.getItem('dl_lesson_sound') === 'off'; } catch (e) {}
+  function play(name) { if (muted || typeof Audio === 'undefined') return; var pool = pools[name] = pools[name] || []; var a = pool.filter(function (x) { return x.paused; })[0];
+    if (!a && pool.length < 2) { a = new Audio('/course-studio/sfx/' + name + '.wav'); a.volume = SFX_VOLUME[name] || .8; pool.push(a); } a = a || pool[0];
+    try { a.currentTime = 0; var r = a.play(); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+  var tpl = document.getElementById('dl-content').content;
+  var lesson = tpl.querySelector('.lesson');
+  var thread = document.querySelector('.lesson-thread');
+  document.getElementById('lesson-title').textContent = lesson.getAttribute('data-title') || '';
+  var root = document.getElementById('app-root');
+  var next = document.getElementById('btn-primary-footer');
+  var SPK_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  var SPK_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+  var spk = document.querySelector('.dl-sound');
+  function drawSpk() { spk.innerHTML = muted ? SPK_OFF : SPK_ON; spk.setAttribute('aria-pressed', String(!muted)); spk.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
+  spk.addEventListener('click', function () { muted = !muted; try { localStorage.setItem('dl_lesson_sound', muted ? 'off' : 'on'); } catch (e) {} drawSpk(); if (!muted) play('tap'); }); drawSpk();
+  var rail = document.createElement('nav'); rail.className = 'dl-rail'; rail.setAttribute('aria-label', 'Steps'); document.body.appendChild(rail);
+  var pop = document.createElement('div'); pop.className = 'dl-pop'; pop.setAttribute('role', 'tooltip'); document.body.appendChild(pop);
+  var fill = document.querySelector('.progress-fill'), track = document.querySelector('.progress-track');
+  var srcSteps = Array.prototype.slice.call(lesson.querySelectorAll('.step'));
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function convertInline(node) {
+    node.querySelectorAll('mark.term').forEach(function (m) { var s = document.createElement('strong'); s.className = 'dl-term'; s.innerHTML = m.innerHTML; m.replaceWith(s); });
+    node.querySelectorAll('.ref').forEach(function (r) { r.classList.add('dl-ref'); r.tabIndex = 0; });
+    return node;
+  }
+  var quizNo = 0;
+  function quizHtml(q) {
+    var stem = q.querySelector('.q-text'), why = q.querySelector('.q-why');
+    var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+    var right = opts.filter(function (o) { return o.hasAttribute('data-ok'); })[0], wrong = opts.filter(function (o) { return o !== right; });
+    if (right) { var slot = [1, 2, 0, 2, 1, 0][quizNo % 6] % opts.length; wrong.splice(Math.min(slot, wrong.length), 0, right); opts = wrong; }
+    quizNo++;
+    var html = '<div class="kubo-speech-row quiz-prompt-row"><span class="quiz-kubo">' + kubo('thinking', 44) + '</span><div class="prose quiz-prompt"><p class="stem">' + (stem ? stem.innerHTML : '') + '</p></div></div><div class="choice-list">';
+    opts.forEach(function (o, i) {
+      html += '<button type="button" class="choice-tile" data-opt="' + i + '"' + (o.hasAttribute('data-ok') ? ' data-ok="1"' : '') + ' data-hint="' + (o.getAttribute('data-hint') || '').replace(/"/g, '&quot;') + '" aria-pressed="false"><span class="choice-key">' + String.fromCharCode(65 + i) + '</span><span>' + o.innerHTML + '</span></button>';
+    });
+    return html + '</div><div class="beat-feedback" role="status" hidden></div><button type="button" class="dl-hint-link" hidden>Show the answer</button><template class="dl-why">' + (why ? why.innerHTML : '') + '</template>';
+  }
+  // Build one app beat per source step.
+  var beats = srcSteps.map(function (step, i) {
+    var art = document.createElement('article');
+    art.className = 'lesson-beat'; art.setAttribute('data-beat-kind', 'beat_md'); art.tabIndex = -1; art.hidden = true;
+    var title = step.getAttribute('data-title') || '';
+    var row = document.createElement('div'); row.className = 'beat-title-row'; row.innerHTML = '<h2 id="beat-title-' + i + '"></h2>'; row.querySelector('h2').textContent = title; art.appendChild(row);
+    art.setAttribute('aria-labelledby', 'beat-title-' + i);
+    var prose = document.createElement('div'); prose.className = 'prose'; art.appendChild(prose);
+    Array.prototype.slice.call(step.children).forEach(function (el) {
+      var c = el.cloneNode(true);
+      if (c.matches('p.kubo')) { var r = document.createElement('div'); r.className = 'kubo-speech-row'; r.innerHTML = kubo('happy', 50) + '<div class="kubo-speech-bubble"></div>'; r.querySelector('.kubo-speech-bubble').innerHTML = c.innerHTML; art.appendChild(r); prose = null; return; }
+      if (c.matches('.q')) { var qd = document.createElement('div'); qd.className = 'dl-quiz'; qd.innerHTML = quizHtml(c); art.appendChild(convertInline(qd)); prose = null; return; }
+      if (!prose) { prose = document.createElement('div'); prose.className = 'prose'; art.appendChild(prose); }
+      if (c.matches('p.key')) c.className = 'dl-key';
+      else if (c.matches('.calc')) c.className = 'dl-calc';
+      else if (c.matches('.defbox')) { var term = c.querySelector('b'); var t = term ? term.textContent : ''; if (term) term.remove();
+        var body = c.innerHTML.trim().replace(/^([a-z])/, function (m) { return m.toUpperCase(); });
+        c.className = 'dl-box dl-def'; c.innerHTML = '<span class="dl-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg></span><span class="dl-def-term"></span><span class="dl-def-body"></span>';
+        c.querySelector('.dl-def-term').textContent = t; c.querySelector('.dl-def-body').innerHTML = body; }
+      else if (c.matches('figure.pic')) { c.className = 'dl-pic'; var parts = c.querySelectorAll('[data-part]');
+        if (parts.length) { parts.forEach(function (p) { p.classList.add('dl-hidden'); });
+          var bar = document.createElement('div'); bar.className = 'dl-partbar'; bar.innerHTML = '<span class="count"></span><button type="button" class="dl-partnext">Next</button>'; c.appendChild(bar); } }
+      else if (c.matches('.formula')) { var box = document.createElement('div'); box.className = 'dl-box dl-formula';
+        box.innerHTML = '<span class="dl-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 4H6l6 8-6 8h12"/></svg></span><div class="dl-box-body"></div>';
+        c.className = 'lesson-equation'; box.querySelector('.dl-box-body').appendChild(convertInline(c)); prose.appendChild(box); return; }
+      if (c.className === 'dl-calc') { var last = prose.lastElementChild; if (!last || !last.classList.contains('dl-calc-box')) { last = document.createElement('div'); last.className = 'dl-calc-box'; prose.appendChild(last); } last.appendChild(c); return; }
+      prose.appendChild(convertInline(c));
+    });
+    thread.appendChild(art);
+    return art;
+  });
+  function showPop(target, title, text) {
+    pop.innerHTML = '<b></b><span></span>'; pop.querySelector('b').textContent = title; pop.querySelector('span').textContent = text;
+    var r = target.getBoundingClientRect(); pop.classList.add('on');
+    var w = pop.offsetWidth, x = Math.max(12, Math.min(window.innerWidth - w - 12, r.left));
+    pop.style.left = x + 'px'; pop.style.top = (r.bottom + 10) + 'px'; pop.style.setProperty('--arrow-x', Math.max(10, Math.min(w - 22, r.left + r.width / 2 - x - 6)) + 'px');
+  }
+  function hidePop() { pop.classList.remove('on'); }
+  thread.querySelectorAll('.dl-ref').forEach(function (r) {
+    var on = function () { showPop(r, r.textContent.trim(), r.getAttribute('data-tldr') || ''); };
+    r.addEventListener('mouseenter', on); r.addEventListener('focus', on); r.addEventListener('mouseleave', hidePop); r.addEventListener('blur', hidePop);
+  });
+  root.addEventListener('scroll', hidePop, { passive: true });
+  // The rail marks the step being read, so scrolling back up moves the highlight with you.
+  var viewing = 0;
+  if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { viewing = beats.indexOf(e.target); markRail(); } }); }, { root: root, rootMargin: '-35% 0px -55% 0px' }); beats.forEach(function (b) { io.observe(b); }); }
+  var dots = beats.map(function (b, i) {
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'is-ahead';
+    d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + (srcSteps[i].getAttribute('data-title') || ''));
+    d.addEventListener('click', function () { if (i <= cur) b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); });
+    d.addEventListener('mouseenter', function () { var r = d.getBoundingClientRect(); pop.innerHTML = '<b></b>'; pop.querySelector('b').textContent = srcSteps[i].getAttribute('data-title') || ''; pop.classList.add('on'); pop.style.left = Math.max(12, r.left - pop.offsetWidth - 14) + 'px'; pop.style.top = (r.top - pop.offsetHeight / 2) + 'px'; pop.style.setProperty('--arrow-x', '-99px'); });
+    d.addEventListener('mouseleave', hidePop);
+    d.hidden = true; rail.appendChild(d); return d;
+  });
+  // Picture parts: their own control inside the picture; it never scrolls the lesson.
+  thread.querySelectorAll('.dl-pic').forEach(function (fig) {
+    var parts = Array.prototype.slice.call(fig.querySelectorAll('[data-part]')).sort(function (a, b) { return a.getAttribute('data-part') - b.getAttribute('data-part'); });
+    var btn = fig.querySelector('.dl-partnext'), count = fig.querySelector('.dl-partbar .count');
+    if (!btn) return;
+    function refresh() { var shown = parts.filter(function (p) { return !p.classList.contains('dl-hidden'); }).length; count.textContent = shown + ' of ' + parts.length; btn.disabled = shown === parts.length; btn.textContent = shown === parts.length ? 'Done' : 'Next'; }
+    btn.addEventListener('click', function () { var p = parts.filter(function (x) { return x.classList.contains('dl-hidden'); })[0]; if (p) p.classList.remove('dl-hidden'); play('tap'); refresh(); });
+    parts[0].classList.remove('dl-hidden'); refresh();
+  });
+  // Quizzes: a wrong pick gets a hint and a retry; the answer only when right or asked for.
+  function reveal(el) { var r = el.getBoundingClientRect(), rr = root.getBoundingClientRect(); if (r.bottom > rr.bottom - 12) root.scrollBy({ top: r.bottom - rr.bottom + 24, behavior: reduce ? 'auto' : 'smooth' }); }
+  thread.querySelectorAll('.dl-quiz').forEach(function (q) {
+    var fb = q.querySelector('.beat-feedback'), give = q.querySelector('.dl-hint-link'), why = q.querySelector('template.dl-why').innerHTML;
+    function mark(tile, ok) { var m = document.createElement('span'); m.className = 'choice-mark ' + (ok ? 'ok' : 'miss'); m.innerHTML = ok ? '&#10003;' : '&#10005;'; tile.appendChild(m); }
+    function solve() {
+      q.querySelectorAll('.choice-tile').forEach(function (t) { t.classList.remove('wrong', 'selected'); var old = t.querySelector('.choice-mark'); if (old) old.remove(); t.disabled = true; if (t.dataset.ok) { t.classList.add('correct'); mark(t, true); } });
+      fb.className = 'beat-feedback ok'; fb.innerHTML = '<span class="dl-fb-icon" aria-hidden="true">&#10003;</span><strong>Correct</strong><div>' + why + '</div>'; fb.hidden = false; give.hidden = true; q.dataset.solved = '1'; update(); play('correct'); reveal(fb);
+    }
+    q.querySelectorAll('.choice-tile').forEach(function (t) {
+      t.addEventListener('click', function () {
+        if (q.dataset.solved) return;
+        if (t.dataset.ok) { solve(); return; }
+        q.querySelectorAll('.choice-tile').forEach(function (x) { x.classList.remove('wrong'); var old = x.querySelector('.choice-mark'); if (old) old.remove(); });
+        t.classList.add('wrong'); mark(t, false); t.classList.add('nudge-shake'); setTimeout(function () { t.classList.remove('nudge-shake'); }, 420);
+        fb.className = 'beat-feedback err'; fb.innerHTML = '<span class="dl-fb-icon" aria-hidden="true">&#10005;</span><strong>Not quite</strong><div>' + (t.dataset.hint || 'Look at the picture again.') + '</div>'; fb.hidden = false; give.hidden = false; play('wrong'); reveal(give);
+      });
+    });
+    give.addEventListener('click', solve);
+  });
+  var cur = 0, done = false;
+  function markRail() { dots.forEach(function (d, k) { d.hidden = k > cur; d.className = k === viewing ? 'on' : ''; }); }
+  rail.addEventListener('mousemove', function (e) { dots.forEach(function (d) { if (d.hidden) return; var r = d.getBoundingClientRect(); var dist = Math.abs(e.clientY - (r.top + r.height / 2)); d.style.setProperty('--w', Math.round(18 + 18 * Math.max(0, 1 - dist / 70)) + 'px'); }); });
+  rail.addEventListener('mouseleave', function () { dots.forEach(function (d) { d.style.removeProperty('--w'); }); });
+  function pendingPart(b) { return null; } // parts no longer share the Continue button
+  function openQuiz(b) { return b.querySelector('.dl-quiz:not([data-solved])'); }
+  function update() {
+    var b = beats[cur], last = cur === beats.length - 1;
+    var p = (cur + 1) / beats.length;
+    fill.style.setProperty('--progress', p.toFixed(4)); track.setAttribute('aria-valuenow', String(cur + 1)); track.setAttribute('aria-valuemax', String(beats.length));
+    var blocked = !pendingPart(b) && openQuiz(b);
+    next.disabled = !!blocked || done;
+    next.textContent = done ? 'Lesson complete' : (last && !pendingPart(b)) ? 'Finish lesson' : 'Continue';
+    viewing = cur; markRail();
+  }
+  function talk(beat) {
+    beat.querySelectorAll('.kubo-speech-row:not(.quiz-prompt-row)').forEach(function (row) {
+      var bub = row.querySelector('.kubo-speech-bubble'), wrap = row.querySelector('.kubo-wrap'); if (!bub || bub.dataset.typed) return; bub.dataset.typed = '1';
+      if (reduce) return;
+      var full = bub.innerHTML, text = bub.textContent, words = text.split(/(\s+)/), n = 0; bub.style.minHeight = bub.offsetHeight + 'px'; bub.textContent = ''; wrap.classList.add('speaking');
+      var timer = setInterval(function () { n++; bub.textContent = words.slice(0, n).join(''); if (n >= words.length) { clearInterval(timer); bub.innerHTML = full; bub.style.minHeight = ''; wrap.classList.remove('speaking'); } }, 70);
+    });
+  }
+  function activate(i) {
+    beats.forEach(function (b) { b.removeAttribute('id'); b.removeAttribute('aria-current'); b.classList.remove('beat-enter'); });
+    var b = beats[i]; b.hidden = false; b.id = 'active-beat'; b.setAttribute('aria-current', 'step'); void b.offsetWidth; b.classList.add('beat-enter');
+    cur = i; update(); talk(b);
+    if (i > 0) b.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  }
+  next.addEventListener('click', function () {
+    if (cur < beats.length - 1) { play('continue'); activate(cur + 1); return; }
+    done = true; update(); play('achievement');
+    var end = document.createElement('div'); end.className = 'dl-done'; end.innerHTML = kubo('happy', 64) + '<h2>Lesson complete</h2><p class="muted">In the app, the next lesson would start right here, without an interruption.</p>';
+    beats[cur].appendChild(end); end.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
+  });
+  activate(0);
+})();
+</script>
+</body>
+</html>
