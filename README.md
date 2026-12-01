@@ -1,5 +1,7 @@
 # Course Studio
 
-Static frontend for Course Studio — a modular, interactive learning app whose course content, progress, and spaced-repetition state live behind Supabase Authentication + Row-Level Security + 6-character alphanumeric invite codes.
+The built web app of [Delightful Learn](https://github.com/resteqs/delightful-learn), served by GitHub Pages at https://resteqs.github.io/course-studio/.
 
-No course content is stored in this repository.
+This repository holds build output only. The source code and the courses live in [resteqs/delightful-learn](https://github.com/resteqs/delightful-learn) (AGPL-3.0). Signed-in learners load course content and their progress from Supabase, protected by row-level security and course invite codes.
+
+`proto/` holds design prototypes and research pages.
