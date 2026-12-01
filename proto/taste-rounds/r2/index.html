@@ -1,0 +1,2462 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Taste Rounds</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one lesson at a time in a reading column, letter tabs above, a decision sheet below. */
+:root {
+  --bg: #f6f7fa; --panel: #ffffff; --fg: #1b2030; --muted: #5b6275; --line: #dde1ea;
+  --accent: #3a56d4; --accent-soft: #e8ecfb; --good: #1d8a4e; --bad: #c2412d;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12151d; --panel: #1a1f2b; --fg: #e7e9f0; --muted: #9ba3b6; --line: #2c3343;
+  --accent: #8ea4ff; --accent-soft: #232b45; --good: #55c98a; --bad: #ff8a73; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body); }
+[hidden] { display: none !important; }
+.page { max-width: 780px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); }
+h2 { font-size: 1.2rem; }
+.eyebrow { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.intro { display: grid; gap: 8px; }
+.intro p { margin: 0; color: var(--muted); max-width: 62ch; }
+.steps { margin: 6px 0 0; padding-left: 1.2rem; color: var(--muted); display: grid; gap: 2px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { position: relative; font: 600 1rem var(--font-display); min-width: 48px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.tab .seen { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
+.tab.is-seen .seen { background: var(--good); }
+.tab.decide { padding: 0 16px; }
+.tab:focus-visible, .nav button:focus-visible, .save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 16px; }
+.lesson-head { display: flex; justify-content: space-between; align-items: baseline; }
+.lesson-tag { font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.lesson-body { min-width: 0; overflow-x: auto; }
+.note { display: grid; gap: 6px; font-size: .88rem; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 14px; }
+.note em { font-style: normal; opacity: .75; }
+textarea, .why { font: inherit; font-size: .95rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; width: 100%; box-sizing: border-box; }
+.nav { display: flex; justify-content: space-between; gap: 10px; }
+.nav button { font: 500 .95rem var(--font-body); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.decision { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px clamp(16px, 4vw, 28px); display: grid; gap: 18px; }
+.row { display: grid; gap: 8px; }
+.row > span { font-weight: 600; }
+.picks { display: flex; gap: 8px; flex-wrap: wrap; }
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick span { display: grid; place-items: center; width: 46px; height: 42px; border-radius: 10px; border: 1px solid var(--line); font: 600 1rem var(--font-display); cursor: pointer; background: var(--bg); }
+.pick input:checked + span { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled + span { opacity: .35; cursor: not-allowed; }
+.save { justify-self: start; font: 600 1rem var(--font-display); padding: 12px 22px; border-radius: 12px; border: 0; background: var(--accent); color: var(--panel); cursor: pointer; }
+.save:disabled { opacity: .5; cursor: not-allowed; }
+.parts { display: grid; gap: 14px; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); padding: 14px 0; }
+.parts-head { margin: 0; font-weight: 600; } .parts-head em { font-style: normal; font-weight: 400; color: var(--muted); }
+.parts .row > span { font-weight: 500; color: var(--muted); }
+.pick.none span { width: auto; padding: 0 12px; font: 500 .85rem var(--font-body); }
+.copybox { display: grid; gap: 8px; }
+.copybox p { margin: 0; color: var(--muted); font-size: .9rem; }
+.copybox textarea { font: .82rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.status { font-size: .9rem; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--good); } .status.err { color: var(--bad); }
+.reveal { display: grid; gap: 10px; }
+.reveal-table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+tr.fav td:first-child { color: var(--good); font-weight: 700; }
+tr.least td:first-child { color: var(--bad); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+</style>
+
+<main class="page">
+  <section class="intro">
+    <span class="eyebrow">Round 2, explanations</span>
+    <h1>The value of a state</h1>
+    <p>Six versions explain the same idea in different ways. They are blind: who wrote them and which approach they use stays hidden until you save. About 10 minutes.</p>
+    <ol class="steps"><li>Read each version as a learner, and try its check at the end.</li><li>Note anywhere it lost or confused you (optional).</li><li>Pick your favourite and your least favourite, and say why in one line. Optionally, pick the best part of each kind.</li></ol>
+  </section>
+  <nav class="tabs" role="tablist" aria-label="Versions"><button type="button" class="tab" role="tab" id="tab-A" aria-controls="lesson-A" data-letter="A">A<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-B" aria-controls="lesson-B" data-letter="B">B<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-C" aria-controls="lesson-C" data-letter="C">C<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-D" aria-controls="lesson-D" data-letter="D">D<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-E" aria-controls="lesson-E" data-letter="E">E<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab" role="tab" id="tab-F" aria-controls="lesson-F" data-letter="F">F<span class="seen" aria-hidden="true"></span></button><button type="button" class="tab decide" id="tab-decide" data-letter="decide">Decide</button></nav>
+  <article class="lesson" id="lesson-A" data-letter="A" hidden><header class="lesson-head"><span class="lesson-tag">Version A</span></header><div class="lesson-body"><section class="variant" data-variant="V3" aria-label="The value of a state">
+  <style>
+    [data-variant="V3"] {
+      box-sizing: border-box;
+      max-inline-size: 44rem;
+      padding: clamp(.75rem, 3vw, 1.5rem);
+      color: var(--fg);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+    [data-variant="V3"] [hidden] { display: none !important; }
+    [data-variant="V3"] p { margin: 0 0 .75rem; }
+    [data-variant="V3"] figure { margin: .75rem 0; }
+    [data-variant="V3"] h3 { margin: 0 0 .5rem; font-size: 1rem; }
+    [data-variant="V3"] .recap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      padding: .65rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--panel);
+      text-align: center;
+    }
+    [data-variant="V3"] .recap span,
+    [data-variant="V3"] .square-name,
+    [data-variant="V3"] .path span,
+    [data-variant="V3"] .average span { display: block; }
+    [data-variant="V3"] .caption { color: var(--muted); font-size: .82rem; }
+    [data-variant="V3"] .choices { display: grid; gap: .4rem; }
+    [data-variant="V3"] button {
+      padding: .5rem .7rem;
+      border: 1px solid var(--line);
+      border-radius: .4rem;
+      background: var(--panel);
+      color: var(--fg);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    [data-variant="V3"] button:hover { border-color: var(--accent); }
+    [data-variant="V3"] button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [data-variant="V3"] button[data-result="correct"] { border-color: var(--good); }
+    [data-variant="V3"] button[data-result="incorrect"] { border-color: var(--bad); }
+    [data-variant="V3"] button[aria-pressed="true"] { font-weight: 700; }
+    [data-variant="V3"] .feedback { margin: .55rem 0 0; }
+    [data-variant="V3"] .feedback:empty { margin: 0; }
+    [data-variant="V3"] .beat { margin-block-start: 1.15rem; }
+    [data-variant="V3"] .board {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: clamp(.4rem, 2vw, .8rem);
+      margin-block-start: .4rem;
+      text-align: center;
+    }
+    [data-variant="V3"] .square {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-inline-size: 0;
+      padding: clamp(.3rem, 1.5vw, .65rem);
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+    }
+    [data-variant="V3"] .flow {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+    [data-variant="V3"] .connector { display: block; inline-size: 100%; block-size: 1.1rem; }
+    [data-variant="V3"] .connector path {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 1.5;
+      vector-effect: non-scaling-stroke;
+    }
+    [data-variant="V3"] .paths { display: grid; gap: .3rem; }
+    [data-variant="V3"] .paths-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-variant="V3"] .path {
+      display: grid;
+      align-content: center;
+      gap: .15rem;
+      min-inline-size: 0;
+      padding: .4rem .2rem;
+      border: 1px solid var(--line);
+      border-radius: .35rem;
+      background: var(--panel);
+      font-size: .84rem;
+      line-height: 1.25;
+    }
+    [data-variant="V3"] .average {
+      padding: .3rem .15rem;
+      border: 1px solid var(--accent);
+      border-radius: .35rem;
+      background: var(--panel);
+    }
+    [data-variant="V3"] .average strong { display: block; font-size: 1.4rem; }
+    [data-variant="V3"] .formula {
+      margin-block: 1rem;
+      padding: .8rem 1rem;
+      border: 1px solid var(--accent);
+      border-radius: .55rem;
+      background: var(--panel);
+      font-size: 1.1rem;
+    }
+    [data-variant="V3"] .formula p { margin: .25rem 0 0; }
+  </style>
+
+  <p>Last time, you followed one path through the game and added up its discounted rewards. That total was the return <var>G</var>.</p>
+
+  <figure class="recap" aria-label="One game path">
+    <div><span class="caption">Now</span><strong>0</strong></div>
+    <span aria-label="plus">+</span>
+    <div><span class="caption">Next turn</span><strong>0.9 × 10</strong></div>
+    <span aria-label="equals">=</span>
+    <div><span class="caption">Return <var>G</var></span><strong>9</strong></div>
+  </figure>
+
+  <div class="beat" data-opening>
+    <p>Your <strong>state</strong> is the situation you’re in when you decide. Here it’s the square where you start your turn.</p>
+    <p>From Square A, the dice are just as likely to give you a lucky game as an unlucky one. Which return tells you how much A is worth?</p>
+    <div class="choices" role="group" aria-label="Pick an answer to reveal the paths">
+      <button type="button" aria-pressed="false" aria-controls="v3-comparison">The lucky game’s return</button>
+      <button type="button" aria-pressed="false" aria-controls="v3-comparison">The unlucky game’s return</button>
+      <button type="button" aria-pressed="false" aria-controls="v3-comparison" data-correct>The average return of both games</button>
+    </div>
+    <p class="feedback" role="status" aria-atomic="true"></p>
+  </div>
+
+  <div class="beat" id="v3-comparison" hidden>
+    <p>A <strong>policy</strong> is your rule for choosing actions. Start with “always buy the street you land on.”</p>
+    <p>A state’s <strong>value</strong> is the average return from that state across all the ways the game can go when you follow your policy.</p>
+
+    <figure id="v3-paths">
+      <figcaption class="caption" data-rule>Following “always buy”</figcaption>
+      <div class="board">
+        <div class="square">
+          <div><strong class="square-name">Square A</strong><span class="caption">Pays 0 now</span></div>
+          <div class="flow">
+            <svg class="connector" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M50 0 V8 M25 20 V8 H75 V20"></path>
+            </svg>
+            <div class="paths paths-pair">
+              <div class="path">
+                <strong>Lucky roll</strong>
+                <span class="caption">1/2 chance</span>
+                <span><span data-rent>10</span> rent next turn</span>
+                <strong><var>G</var> = <span data-return style="display:inline">9</span></strong>
+              </div>
+              <div class="path">
+                <strong>Unlucky roll</strong>
+                <span class="caption">1/2 chance</span>
+                <span>No later reward</span>
+                <strong><var>G</var> = 0</strong>
+              </div>
+            </div>
+            <svg class="connector" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M25 0 V12 H75 V0 M50 12 V20"></path>
+            </svg>
+          </div>
+          <div class="average">
+            <span class="caption">Average return</span>
+            <strong data-value>4.5</strong>
+            <span class="caption" data-average>(9 + 0) ÷ 2</span>
+          </div>
+        </div>
+
+        <div class="square">
+          <div><strong class="square-name">Square B</strong><span class="caption">Pays 3 now</span></div>
+          <div class="flow">
+            <svg class="connector" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M50 0 V20"></path>
+            </svg>
+            <div class="paths">
+              <div class="path">
+                <strong>Sure payout</strong>
+                <span>No later reward</span>
+                <strong><var>G</var> = 3</strong>
+              </div>
+            </div>
+            <svg class="connector" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M50 0 V20"></path>
+            </svg>
+          </div>
+          <div class="average">
+            <span class="caption">Average return</span>
+            <strong>3</strong>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <p data-insight role="status" aria-atomic="true">On A’s lucky roll, buying completes the set and it pays rent next turn. A pays 0 now and is still worth more than B.</p>
+    <button type="button" data-switch aria-controls="v3-paths v3-finish">Switch to “never buy”</button>
+  </div>
+
+  <div class="beat" id="v3-finish" hidden>
+    <div class="formula">
+      <span class="caption">Let <var>s</var> stand for the state and <var>π</var> for the policy.</span>
+      <p><strong><var>V<sub>π</sub>(s)</var></strong> = the average return <var>G</var> over many games that start in state <var>s</var> and follow policy <var>π</var>.</p>
+    </div>
+
+    <div data-check>
+      <h3>Quick check</h3>
+      <p>Under “always buy,” Square C works like A, but the lucky roll comes only 1 time in 4. A friend says C still beats B because it can earn the same rent as A. What would you tell them?</p>
+      <div class="choices" role="group" aria-label="Choose what you would tell your friend">
+        <button type="button" aria-pressed="false">C is worth more because it can earn the same rent as A.</button>
+        <button type="button" aria-pressed="false" data-correct>B is worth more because C gets that rent less often than A.</button>
+        <button type="button" aria-pressed="false">They’re worth the same because C’s policy stays the same.</button>
+      </div>
+      <p class="feedback" role="status" aria-atomic="true"></p>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const section = document.currentScript.closest('[data-variant="V3"]');
+      const comparison = section.querySelector('#v3-comparison');
+      const finish = section.querySelector('#v3-finish');
+      const policyButton = section.querySelector('[data-switch]');
+      const rule = section.querySelector('[data-rule]');
+      const rent = section.querySelector('[data-rent]');
+      const luckyReturn = section.querySelector('[data-return]');
+      const value = section.querySelector('[data-value]');
+      const average = section.querySelector('[data-average]');
+      const insight = section.querySelector('[data-insight]');
+      let alwaysBuy = true;
+
+      function onAnswer(group, respond) {
+        const buttons = [...group.querySelectorAll('button')];
+        const feedback = group.querySelector('.feedback');
+        buttons.forEach(button => {
+          button.addEventListener('click', () => {
+            const correct = button.hasAttribute('data-correct');
+            buttons.forEach(option => {
+              option.setAttribute('aria-pressed', String(option === button));
+              if (option.hasAttribute('data-correct')) {
+                option.dataset.result = 'correct';
+              } else if (option === button) {
+                option.dataset.result = 'incorrect';
+              } else {
+                delete option.dataset.result;
+              }
+            });
+            feedback.textContent = respond(correct);
+          });
+        });
+      }
+
+      onAnswer(section.querySelector('[data-opening]'), correct => {
+        comparison.hidden = false;
+        return correct
+          ? 'Yes. The average includes both ways the game can go.'
+          : 'The average is the answer. A single game shows only one way the dice can go.';
+      });
+
+      policyButton.addEventListener('click', () => {
+        alwaysBuy = !alwaysBuy;
+        rule.textContent = alwaysBuy ? 'Following “always buy”' : 'Following “never buy”';
+        rent.textContent = alwaysBuy ? '10' : '2';
+        luckyReturn.textContent = alwaysBuy ? '9' : '1.8';
+        value.textContent = alwaysBuy ? '4.5' : '0.9';
+        average.textContent = alwaysBuy ? '(9 + 0) ÷ 2' : '(1.8 + 0) ÷ 2';
+        insight.textContent = alwaysBuy
+          ? 'On A’s lucky roll, buying completes the set and it pays rent next turn. A pays 0 now and is still worth more than B.'
+          : 'With “never buy,” only your one street pays rent on the lucky path. The same Square A falls from 4.5 to 0.9, below B’s 3.';
+        policyButton.textContent = alwaysBuy ? 'Switch to “never buy”' : 'Switch to “always buy”';
+        finish.hidden = false;
+      });
+
+      onAnswer(section.querySelector('[data-check]'), correct => {
+        const explanation = 'C gets the same rent as A on a lucky roll, but those rolls are rarer, so C’s average of 2.25 falls below B’s sure 3.';
+        return correct ? `Right. ${explanation}` : `B is worth more. ${explanation}`;
+      });
+    })();
+  </script>
+</section>
+</div><label class="note" for="note-A"><span>Where did Version A lose or confuse you? <em>optional</em></span><textarea id="note-A" rows="2" data-note="A" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-B" data-letter="B" hidden><header class="lesson-head"><span class="lesson-tag">Version B</span></header><div class="lesson-body"><section class="variant" data-variant="V5">
+<style>
+[data-variant="V5"]{color:var(--fg);background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.55;max-width:680px;margin:0 auto}
+[data-variant="V5"] *,[data-variant="V5"] *::before,[data-variant="V5"] *::after{box-sizing:border-box}
+[data-variant="V5"] h3{margin:1.25rem 0 .4rem;font-size:1.05rem;line-height:1.3}
+[data-variant="V5"] p{margin:0 0 .7rem}
+[data-variant="V5"] .lab,[data-variant="V5"] .check{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:.85rem 0 1rem}
+[data-variant="V5"] .check h3{margin-top:0}
+[data-variant="V5"] .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+[data-variant="V5"] .lab-head,[data-variant="V5"] .ctrls,[data-variant="V5"] .log{margin-bottom:10px}
+[data-variant="V5"] .pill{font-size:.82rem;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+[data-variant="V5"] .muted{color:var(--muted)}
+[data-variant="V5"] .ctrls{display:flex;flex-wrap:wrap;gap:8px}
+[data-variant="V5"] .btn,[data-variant="V5"] .lbtn,[data-variant="V5"] .opt{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer;transition:border-color .15s,background-color .15s}
+[data-variant="V5"] .btn{font-size:.88rem;font-weight:600;padding:7px 12px}
+[data-variant="V5"] .btn:hover,[data-variant="V5"] .lbtn:hover,[data-variant="V5"] .opt:hover{border-color:var(--accent)}
+[data-variant="V5"] .btn:focus-visible,[data-variant="V5"] .lbtn:focus-visible,[data-variant="V5"] .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-variant="V5"] .btn-p{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+[data-variant="V5"] .btn-p:hover{opacity:.92}
+[data-variant="V5"] .btn-g{background:var(--panel);color:var(--muted);font-weight:500}
+[data-variant="V5"] .log{font-size:.88rem;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:2.6em}
+[data-variant="V5"] .stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:var(--muted);margin-bottom:6px}
+[data-variant="V5"] .stats strong{color:var(--fg)}
+[data-variant="V5"] .sa strong{color:var(--accent)}
+[data-variant="V5"] .sb strong{color:var(--good)}
+[data-variant="V5"] .cwrap{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 4px 2px}
+[data-variant="V5"] .chart{display:block;width:100%;height:auto}
+[data-variant="V5"] .hint{margin-top:8px;font-size:.84rem;color:var(--muted)}
+[data-variant="V5"] .lbtn{font-size:.83rem;padding:3px 8px;border-radius:6px}
+[data-variant="V5"] .beat[hidden]{display:none}
+[data-variant="V5"] .hint[hidden]{display:none}
+[data-variant="V5"] .fbox{margin:1rem 0 1.15rem;padding:16px 18px;border:2px solid var(--accent);border-radius:10px;background:var(--panel);background:color-mix(in srgb,var(--accent) 8%,var(--panel));text-align:center}
+[data-variant="V5"] .fmath{font-size:1.36rem;font-weight:700;margin-bottom:4px}
+[data-variant="V5"] .fcap{font-size:.86rem;color:var(--muted)}
+[data-variant="V5"] .opts{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+[data-variant="V5"] .opt{font-size:.92rem;text-align:left;padding:10px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+[data-variant="V5"] .opt.ok{border-color:var(--good);background:var(--panel);background:color-mix(in srgb,var(--good) 14%,var(--bg))}
+[data-variant="V5"] .opt.no{border-color:var(--bad);background:var(--panel);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+[data-variant="V5"] .tag{font-size:.78rem;font-weight:700;white-space:nowrap}
+[data-variant="V5"] .opt.ok .tag{color:var(--good)}
+[data-variant="V5"] .opt.no .tag{color:var(--bad)}
+[data-variant="V5"] .fb{font-size:.9rem;padding:10px 12px;border-radius:8px;border-left:3px solid var(--line);background:var(--bg);margin-top:8px}
+[data-variant="V5"] .fb.ok{border-left-color:var(--good)}
+[data-variant="V5"] .fb.no{border-left-color:var(--bad)}
+@media (prefers-reduced-motion:reduce){[data-variant="V5"] *{transition:none!important;animation:none!important}}
+</style>
+
+<p>Two Monopoly squares, with γ = 0.9. Square A pays 0 right now, while square B pays 3 right now. Play games from each square to see which start pays more.</p>
+
+<div class="lab">
+  <div class="row lab-head">
+    <span class="pill">Rule: always buy</span>
+    <span class="pill muted">γ = 0.9</span>
+  </div>
+  <div class="ctrls">
+    <button type="button" class="btn btn-p" data-act="a1">Play a game from A</button>
+    <button type="button" class="btn" data-act="a20">Play 20 from A</button>
+    <button type="button" class="btn" data-act="b1">Play a game from B</button>
+    <button type="button" class="btn btn-g" data-act="r1">Reset</button>
+  </div>
+  <div class="log muted" data-log="1" aria-live="polite">Press a button to roll the dice and play an episode.</div>
+  <div class="stats">
+    <span class="sa">Square A average: <strong data-avg="a1">none yet</strong> (<span data-n="a1">0</span> games)</span>
+    <span class="sb">Square B average: <strong data-avg="b1">none yet</strong> (<span data-n="b1">0</span> games)</span>
+  </div>
+  <div class="cwrap">
+    <svg class="chart" data-svg="1" viewBox="0 0 480 182" role="img" aria-label="Running average return G for squares A and B under always buy"></svg>
+  </div>
+  <div class="row hint" data-hint="1">
+    <span data-ht="1">Play 10 games from A (or click Play 20) to watch the average settle.</span>
+    <button type="button" class="lbtn" data-act="u1" disabled>Show explanation</button>
+  </div>
+</div>
+
+<div class="beat" data-beat="2" hidden>
+  <h3>What the average is</h3>
+  <p>Your starting square is a <strong>state</strong>: the situation the agent is in when it decides. Dice make the same state lead to different games, so one return jumps around. The return you can expect from that state onwards is its <strong>value</strong>. Here, expect means the average over all the ways the game can go.</p>
+  <p>Value is not the reward right now. Square A pays 0 now, yet averages 4.5 while square B stays at 3.</p>
+
+  <h3>Now change the rule</h3>
+  <p>A <strong>policy</strong> is the agent's rule for choosing actions. Above, your policy was always buy the street you land on. Switch to <strong>never buy</strong> and test square A again.</p>
+
+  <div class="lab">
+    <div class="row lab-head">
+      <span class="pill">Rule: never buy</span>
+      <span class="pill muted">γ = 0.9</span>
+    </div>
+    <div class="ctrls">
+      <button type="button" class="btn btn-p" data-act="n1">Play a game from A</button>
+      <button type="button" class="btn" data-act="n20">Play 20 from A</button>
+      <button type="button" class="btn btn-g" data-act="r2">Reset</button>
+    </div>
+    <div class="log muted" data-log="2" aria-live="polite">Play from square A under the never buy policy.</div>
+    <div class="stats">
+      <span class="sa">A (never buy): <strong data-avg="a2">none yet</strong> (<span data-n="a2">0</span> games)</span>
+      <span>A (always buy): <strong>4.5</strong></span>
+      <span class="sb">Square B: <strong>3</strong></span>
+    </div>
+    <div class="cwrap">
+      <svg class="chart" data-svg="2" viewBox="0 0 480 168" role="img" aria-label="Running average return G for square A under never buy compared with 4.5 and 3"></svg>
+    </div>
+    <div class="row hint" data-hint="2">
+      <span data-ht="2">Play 10 games from A (or click Play 20) to see where it settles.</span>
+      <button type="button" class="lbtn" data-act="u2" disabled>Show summary</button>
+    </div>
+  </div>
+</div>
+
+<div class="beat" data-beat="3" hidden>
+  <p>Same square, worse policy, lower value. Under never buy, square A drops from 4.5 to 0.9, so square B is now better. A state's value always depends on the policy you keep following.</p>
+  <p>Write <em>s</em> for a state, <em>π</em> for a policy, and <em>E</em> for the average over all the ways the game can go.</p>
+
+  <figure class="fbox" aria-label="Formula for the value of a state">
+    <div class="fmath">V<sub>π</sub>(s) = E<sub>π</sub>[G | start in s]</div>
+    <figcaption class="fcap">Average return G from state s under policy π.</figcaption>
+  </figure>
+
+  <div class="check">
+    <h3>Quick check</h3>
+    <p>A new square C works just like A under always buy, except the lucky roll happens only 1 time in 4. Which square has the higher value, B or C?</p>
+    <div class="opts" role="group" aria-label="Answer choices">
+      <button type="button" class="opt" data-opt="0"><span>Square C, because a lucky game from C still returns 9.</span><span class="tag" aria-hidden="true"></span></button>
+      <button type="button" class="opt" data-opt="1"><span>Square B, because rarer luck pulls C's average return below 3.</span><span class="tag" aria-hidden="true"></span></button>
+      <button type="button" class="opt" data-opt="2"><span>Square B, because C pays 0 right now.</span><span class="tag" aria-hidden="true"></span></button>
+      <button type="button" class="opt" data-opt="3"><span>They tie, because both squares follow the always buy policy.</span><span class="tag" aria-hidden="true"></span></button>
+    </div>
+    <div class="fb" data-fb hidden aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var root=document.currentScript?document.currentScript.closest('[data-variant="V5"]'):document.querySelector('[data-variant="V5"]');
+if(!root)return;
+var q=function(s){return root.querySelector(s);},NS='http://www.w3.org/2000/svg';
+function add(p,t,a,s){var n=document.createElementNS(NS,t);for(var k in a)n.setAttribute(k,a[k]);if(s!==undefined)n.textContent=s;p.appendChild(n);return n;}
+function ln(p,x1,y1,x2,y2,c,w,d,o){var a={x1:x1,y1:y1,x2:x2,y2:y2,stroke:c,'stroke-width':w||1};if(d)a['stroke-dasharray']=d;if(o)a['stroke-opacity']=o;return add(p,'line',a);}
+function tx(p,x,y,s,c,sz,an,wt){var a={x:x,y:y,fill:c,'font-size':sz||11};if(an)a['text-anchor']=an;if(wt)a['font-weight']=wt;return add(p,'text',a,s);}
+function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+
+var cfg={
+  1:{seed:17,hi:9,idle:'Press a button to roll the dice and play an episode.',hint:'Play 10 games from A (or click Play 20) to watch the average settle.',
+     l1:'Lucky roll. You land on the last street of your set, buy it, and collect rent next turn. Rewards: 0, 10. Return G = 0 + 0.9 \u00d7 10 = 9.',
+     l0:'Unlucky roll. You land on an empty square. Rewards: 0, 0. Return G = 0.',
+     bLabel:'from A',bHi:'rewards 0, 10; G = 9'},
+  2:{seed:52,hi:1.8,idle:'Play from square A under the never buy policy.',hint:'Play 10 games from A (or click Play 20) to see where it settles.',
+     l1:'Lucky roll, but you do not buy. Your one street pays a little rent next turn. Rewards: 0, 2. Return G = 0 + 0.9 \u00d7 2 = 1.8.',
+     l0:'Unlucky roll. You land on an empty square. Rewards: 0, 0. Return G = 0.',
+     bLabel:'from A under never buy',bHi:'rewards 0, 2; G = 1.8'}
+};
+var st={1:{r:rng(17),v:[],a:[],b:0,open:false},2:{r:rng(52),v:[],a:[],open:false}};
+
+function playA(id,k){
+  var s=st[id],c=cfg[id],hits=0,last=false;
+  for(var i=0;i<k;i++){
+    last=s.r()<0.5;
+    var g=last?c.hi:0;
+    if(last)hits++;
+    s.v.push(g);
+    var n=s.v.length;
+    s.a.push(((n>1?s.a[n-2]*(n-1):0)+g)/n);
+  }
+  var n=s.v.length,avg=s.a[n-1],log=q('[data-log="'+id+'"]');
+  log.classList.remove('muted');
+  log.textContent=k===1
+    ?('Game '+n+' '+c.bLabel+': '+(last?c.l1:c.l0))
+    :('Played '+k+' games '+c.bLabel+': '+hits+' lucky ('+c.bHi+') and '+(k-hits)+' unlucky (rewards 0, 0; G = 0). Average over '+n+' games: '+avg.toFixed(2)+'.');
+  q('[data-act="u'+id+'"]').disabled=n<10;
+  if(n>=10&&!s.open)unlock(id);else draw(id);
+}
+
+function reset(id){
+  var s=st[id],c=cfg[id];
+  s.r=rng(c.seed);s.v=[];s.a=[];if(id===1)s.b=0;
+  var log=q('[data-log="'+id+'"]');
+  log.classList.add('muted');log.textContent=c.idle;
+  q('[data-ht="'+id+'"]').textContent=c.hint;
+  q('[data-act="u'+id+'"]').disabled=s.v.length<10;
+  draw(id);
+}
+
+function unlock(id){
+  st[id].open=true;
+  q('[data-beat="'+(id+1)+'"]').hidden=false;
+  q('[data-hint="'+id+'"]').hidden=true;
+  draw(id);if(id===1)draw(2);
+}
+
+function axes(svg,x0,x1,y0,y1,ym,yt,xm){
+  svg.textContent='';
+  var yOf=function(v){return y1-(v/ym)*(y1-y0);};
+  var xOf=function(i){return xm<=1?x0:x0+((i-1)/(xm-1))*(x1-x0);};
+  tx(svg,x0,11,'Average return G','var(--muted)',10.5);
+  yt.forEach(function(t){var y=yOf(t);ln(svg,x0,y,x1,y,'var(--line)',t?1:1.2,t?'3 3':'');tx(svg,x0-7,y+4,String(t),'var(--muted)',11,'end');});
+  ln(svg,x0,y0,x0,y1,'var(--line)',1.2);
+  (xm<=20?[1,5,10,15,20]:[1,Math.round(xm/2),xm]).forEach(function(t){tx(svg,xOf(t),y1+15,String(t),'var(--muted)',11,'middle');});
+  tx(svg,(x0+x1)/2,y1+29,'Games played','var(--muted)',10.8,'middle');
+  return{x:xOf,y:yOf};
+}
+
+function plotA(svg,m,v,a){
+  var n=v.length;
+  for(var i=0;i<n;i++)add(svg,'circle',{cx:m.x(i+1),cy:m.y(v[i]),r:2.3,fill:'var(--accent)','fill-opacity':0.32});
+  if(n>1)add(svg,'polyline',{points:a.map(function(val,i){return m.x(i+1).toFixed(1)+','+m.y(val).toFixed(1);}).join(' '),fill:'none',stroke:'var(--accent)','stroke-width':2.4,'stroke-linejoin':'round'});
+  add(svg,'circle',{cx:m.x(n),cy:m.y(a[n-1]),r:4,fill:'var(--accent)'});
+}
+
+function draw(id){
+  var s=st[id],n=s.v.length,avg=n?s.a[n-1]:null;
+  q('[data-avg="a'+id+'"]').textContent=n?avg.toFixed(2):'none yet';
+  q('[data-n="a'+id+'"]').textContent=String(n);
+  if(!s.open&&n)q('[data-ht="'+id+'"]').textContent='Played '+n+' of 10 games from A (or click Play 20).';
+  var svg=q('[data-svg="'+id+'"]');
+
+  if(id===1){
+    q('[data-avg="b1"]').textContent=s.b?'3.00':'none yet';
+    q('[data-n="b1"]').textContent=String(s.b);
+    var x0=36,x1=412,y0=20,y1=148,m=axes(svg,x0,x1,y0,y1,9.5,[0,3,6,9],Math.max(20,n,s.b));
+    svg.setAttribute('aria-label','Running average return G under always buy. Square A: '+(n?avg.toFixed(2)+' over '+n+' games':'no games yet')+'. Square B: '+(s.b?'3.00 over '+s.b+' games':'no games yet')+'.');
+    if(!n&&!s.b){tx(svg,(x0+x1)/2,(y0+y1)/2+4,'Press a Play button to plot returns','var(--muted)',12,'middle');return;}
+    if(s.open)ln(svg,x0,m.y(4.5),x1,m.y(4.5),'var(--accent)',1,'4 4',0.35);
+    var yA=n?m.y(avg):null,yB=s.b?m.y(3):null;
+    if(yA!==null&&yB!==null&&Math.abs(yA-yB)<14){if(yA<=yB){yA-=7;yB+=7;}else{yA+=7;yB-=7;}}
+    if(s.b){
+      var yb=m.y(3);
+      ln(svg,x0,yb,x1,yb,'var(--good)',1.6,'5 4',0.65);
+      if(s.b>1)ln(svg,m.x(1),yb,m.x(s.b),yb,'var(--good)',2.4);
+      add(svg,'circle',{cx:m.x(s.b),cy:yb,r:3.6,fill:'var(--good)'});
+      tx(svg,x1+6,yB+4,'B: 3.00','var(--good)',11.5,'',700);
+    }
+    if(n){plotA(svg,m,s.v,s.a);tx(svg,x1+6,yA+4,'A: '+avg.toFixed(2),'var(--accent)',11.5,'',700);}
+  }else{
+    var x0=36,x1=382,y0=20,y1=132,m=axes(svg,x0,x1,y0,y1,5.2,[0,1,3,5],Math.max(20,n));
+    svg.setAttribute('aria-label','Running average return G for square A under never buy: '+(n?avg.toFixed(2)+' over '+n+' games':'no games yet')+', compared with 4.5 for always buy and 3.0 for square B.');
+    [[4.5,'var(--muted)','Always buy: 4.5'],[3,'var(--good)','Square B: 3.0']].forEach(function(rf){
+      var y=m.y(rf[0]);ln(svg,x0,y,x1,y,rf[1],1.4,'5 4');tx(svg,x1+6,y+4,rf[2],rf[1],10.8,'',600);
+    });
+    if(!n){tx(svg,(x0+x1)/2,m.y(1.5),'Play from A under never buy to compare','var(--muted)',12,'middle');return;}
+    plotA(svg,m,s.v,s.a);
+    tx(svg,x1+6,m.y(avg)+4,'Never buy: '+avg.toFixed(2),'var(--accent)',11,'',700);
+  }
+}
+
+var fbText=[
+  'Not quite: square B has the higher value. Value is the average over all games, not the best roll, and lucky 1 time in 4 gives C an average return of 9 / 4 = 2.25 against B\u2019s 3.',
+  'Right: square B has the higher value. Cutting the lucky odds in half cuts C\u2019s average return from 4.5 to 2.25, so B\u2019s sure 3 now wins.',
+  'Right square, wrong reason: immediate reward does not set value, as square A already showed. Square B wins because rarer luck pulls C\u2019s average return down to 9 / 4 = 2.25.',
+  'Not quite: square B has the higher value, because the same policy can give different values from different states. Lucky 1 time in 4 gives C an average return of 9 / 4 = 2.25, below B\u2019s 3.'
+];
+
+function check(idx){
+  root.querySelectorAll('[data-opt]').forEach(function(b,i){
+    b.classList.remove('ok','no');
+    b.setAttribute('aria-pressed',i===idx?'true':'false');
+    b.querySelector('.tag').textContent=i===1?'Correct':(i===idx?'Your pick':'');
+    if(i===1)b.classList.add('ok');else if(i===idx)b.classList.add('no');
+  });
+  var fb=q('[data-fb]');fb.hidden=false;fb.className='fb '+(idx===1?'ok':'no');fb.textContent=fbText[idx];
+}
+
+root.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');
+  if(b){
+    var a=b.getAttribute('data-act');
+    if(a==='a1')playA(1,1);else if(a==='a20')playA(1,20);
+    else if(a==='b1'){st[1].b++;var l=q('[data-log="1"]');l.classList.remove('muted');l.textContent='Game '+st[1].b+' from B: You collect a small sure payout now, then nothing. Rewards: 3, 0. Return G = 3.';draw(1);}
+    else if(a==='r1')reset(1);else if(a==='u1')unlock(1);
+    else if(a==='n1')playA(2,1);else if(a==='n20')playA(2,20);
+    else if(a==='r2')reset(2);else if(a==='u2')unlock(2);
+    return;
+  }
+  var o=e.target.closest('[data-opt]');
+  if(o)check(Number(o.getAttribute('data-opt')));
+});
+
+var ow=q('.opts');
+if(ow)ow.addEventListener('keydown',function(e){
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  var list=Array.prototype.slice.call(ow.querySelectorAll('[data-opt]')),i=list.indexOf(document.activeElement);
+  if(i<0)return;
+  e.preventDefault();
+  list[(i+(e.key==='ArrowDown'?1:list.length-1))%list.length].focus();
+});
+
+draw(1);
+})();
+</script>
+</section>
+</div><label class="note" for="note-B"><span>Where did Version B lose or confuse you? <em>optional</em></span><textarea id="note-B" rows="2" data-note="B" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-C" data-letter="C" hidden><header class="lesson-head"><span class="lesson-tag">Version C</span></header><div class="lesson-body"><section class="variant" data-variant="V2">
+<style>
+  [data-variant="V2"]{color:var(--fg);max-width:52em}
+  [data-variant="V2"] *{box-sizing:border-box}
+  [data-variant="V2"] p{margin:0 0 .65em;line-height:1.5}
+  [data-variant="V2"] .v2-beat{margin:0 0 14px}
+  [data-variant="V2"] .v2-hook{font-size:1.06em}
+  [data-variant="V2"] .v2-q{font-size:1.15em;font-weight:600}
+  [data-variant="V2"] button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+  [data-variant="V2"] button:hover{border-color:var(--accent)}
+  [data-variant="V2"] button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  [data-variant="V2"] button:disabled{cursor:default;opacity:.75}
+  [data-variant="V2"] .v2-guessbtn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+  [data-variant="V2"] .v2-note{color:var(--muted)}
+  [data-variant="V2"] .v2-policyline{color:var(--muted);margin:10px 0 0}
+  [data-variant="V2"] .v2-stage{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;margin:6px 0 14px}
+  [data-variant="V2"] .v2-tree{flex:1 1 300px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  [data-variant="V2"] .v2-row{display:flex;align-items:center;gap:4px}
+  [data-variant="V2"] .v2-root{display:flex;flex-direction:column;gap:6px;min-width:106px;max-width:124px}
+  [data-variant="V2"] .v2-rootkind{font-size:.72em;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  [data-variant="V2"] .v2-rootname{font-weight:600;border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:6px 8px;text-align:center}
+  [data-variant="V2"] .v2-rootavg{font-size:.82em;color:var(--muted);text-align:center}
+  [data-variant="V2"] .v2-rootavg strong{color:var(--fg)}
+  [data-variant="V2"] .v2-fork{width:30px;align-self:stretch;min-height:40px;color:var(--muted);flex:none}
+  [data-variant="V2"] .v2-leaves{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  [data-variant="V2"] .v2-leaf{border:1px solid var(--line);border-radius:10px;padding:8px 10px;transition:opacity .35s ease,transform .35s ease,visibility .35s}
+  [data-variant="V2"] .v2-leafkind{font-size:.78em;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin:0 0 3px}
+  [data-variant="V2"] .v2-leafdesc{color:var(--muted);font-size:.92em;margin:0 0 4px}
+  [data-variant="V2"] .v2-leafnum{margin:0;font-size:.9em}
+  [data-variant="V2"] .v2-roll{margin-top:10px;width:100%}
+  [data-variant="V2"] .v2-hidden{opacity:0;visibility:hidden;transform:translateX(-8px)}
+  [data-variant="V2"] .v2-leaf.v2-hidden,[data-variant="V2"] .v2-rootavg.v2-hidden,[data-variant="V2"] .v2-fork.v2-hidden,[data-variant="V2"] .v2-branch.v2-hidden,[data-variant="V2"] .v2-note.v2-hidden,[data-variant="V2"] .v2-gated.v2-hidden,[data-variant="V2"] .v2-answer.v2-hidden,[data-variant="V2"] .v2-box.v2-hidden,[data-variant="V2"] .v2-check.v2-hidden{display:none}
+  [data-variant="V2"] .v2-leaf:not(.v2-hidden),[data-variant="V2"] .v2-rootavg:not(.v2-hidden){animation:v2-in .35s ease}
+  [data-variant="V2"] .v2-num{white-space:nowrap}
+  @keyframes v2-in{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  [data-variant="V2"] .v2-gated{margin:14px 0;border-top:1px solid var(--line);padding-top:14px}
+  [data-variant="V2"] .v2-toggle{display:inline-flex;gap:8px;margin:8px 0 4px}
+  [data-variant="V2"] .v2-tog[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+  [data-variant="V2"] .v2-answer{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+  [data-variant="V2"] .v2-box{border:2px solid var(--accent);border-radius:12px;padding:14px 16px;margin:16px 0;text-align:center}
+  [data-variant="V2"] .v2-formula{font-size:1.25em;margin:0}
+  [data-variant="V2"] .v2-boxcaption{text-align:start;font-size:.9em;color:var(--muted);margin:8px 0 0}
+  [data-variant="V2"] .v2-check{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:16px}
+  [data-variant="V2"] .v2-checktitle{font-size:.78em;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  [data-variant="V2"] .v2-opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+  [data-variant="V2"] .v2-opt.is-correct{border-color:var(--good);color:var(--good);font-weight:600}
+  [data-variant="V2"] .v2-opt.is-wrong{border-color:var(--bad);color:var(--bad)}
+  [data-variant="V2"] .v2-fb{margin-top:6px}
+  [data-variant="V2"] .v2-fb.is-good{color:var(--good)}
+  [data-variant="V2"] .v2-fb.is-bad{color:var(--bad)}
+  @media (prefers-reduced-motion: reduce){[data-variant="V2"] *{transition:none!important;animation:none!important}}
+</style>
+
+<div class="v2-beat">
+  <p class="v2-hook">Square A pays nothing this turn. Square B pays 3.</p>
+  <p class="v2-q">Which square is worth more?</p>
+  <div class="v2-opts" role="group" aria-label="Pick your guess">
+    <button type="button" class="v2-guessbtn" data-guess="A" aria-pressed="false">Square A</button>
+    <button type="button" class="v2-guessbtn" data-guess="B" aria-pressed="false">Square B</button>
+  </div>
+  <p class="v2-note v2-guessnote v2-hidden">Saved. You can change it. The answer comes at the end.</p>
+</div>
+
+<div class="v2-beat">
+  <p>You know the return G, the discounted rewards from one step on. But the dice make one start lead to different games, so a single G cannot judge a start.</p>
+  <p>The start is called a <strong>state</strong>: the situation you are in when you decide. Here, the square your turn begins on.</p>
+  <p>Your rule for choosing actions is a <strong>policy</strong>. You start with: always buy the street you land on.</p>
+  <p class="v2-policyline">policy: <strong class="v2-policyname">always buy</strong></p>
+</div>
+
+<div class="v2-stage">
+  <div class="v2-tree" data-tree="A">
+    <div class="v2-row">
+      <div class="v2-root">
+        <span class="v2-rootkind">state</span>
+        <span class="v2-rootname">Square A</span>
+        <span class="v2-rootavg v2-hidden" data-avg aria-live="polite">average G = <span class="v2-num"><strong data-avgval>(9 + 0) / 2 = 4.5</strong></span></span>
+      </div>
+      <svg class="v2-fork v2-hidden" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="v2-branch v2-hidden" d="M0 50 H8 L30 24" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path class="v2-branch v2-hidden" d="M0 50 H8 L30 76" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <div class="v2-leaves">
+        <div class="v2-leaf v2-hidden" data-leaf="lucky">
+          <p class="v2-leafkind">lucky roll, 1 time in 2</p>
+          <p class="v2-leafdesc" data-leafdesc>you land on the last street of your set and buy it. The full set pays rent next turn.</p>
+          <p class="v2-leafnum" data-leafnum>rewards 0, then 10. <span class="v2-num"><strong>G = 0 + 0.9 × 10 = 9</strong></span></p>
+        </div>
+        <div class="v2-leaf v2-hidden" data-leaf="unlucky">
+          <p class="v2-leafkind">unlucky roll, 1 time in 2</p>
+          <p class="v2-leafdesc">you land on an empty square.</p>
+          <p class="v2-leafnum">rewards 0, then 0. <span class="v2-num"><strong>G = 0</strong></span></p>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="v2-roll" data-roll="A">Roll the dice</button>
+  </div>
+
+  <div class="v2-tree" data-tree="B">
+    <div class="v2-row">
+      <div class="v2-root">
+        <span class="v2-rootkind">state</span>
+        <span class="v2-rootname">Square B</span>
+        <span class="v2-rootavg v2-hidden" data-avg aria-live="polite">average G = <strong data-avgval>3</strong></span>
+      </div>
+      <svg class="v2-fork v2-hidden" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path class="v2-branch v2-hidden" d="M0 50 H30" fill="none" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <div class="v2-leaves">
+        <div class="v2-leaf v2-hidden">
+          <p class="v2-leafkind">any roll</p>
+          <p class="v2-leafdesc">you collect a small sure payout now, then nothing.</p>
+          <p class="v2-leafnum">rewards 3, then 0. <span class="v2-num"><strong>G = 3</strong></span></p>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="v2-roll" data-roll="B">Roll the dice</button>
+  </div>
+</div>
+
+<div class="v2-gated v2-hidden" data-gate="value">
+  <p>The dice split one start into many futures. The <strong>value of a state</strong> is the average return across them all, if you keep following your policy. It is the number at the root.</p>
+</div>
+
+<div class="v2-gated v2-hidden" data-gate="policy">
+  <p>The value is not glued to the square. It depends on the policy. Switch the rule and watch A.</p>
+  <div class="v2-toggle" role="group" aria-label="Policy">
+    <button type="button" class="v2-tog" data-policy="buy" aria-pressed="true">always buy</button>
+    <button type="button" class="v2-tog" data-policy="skip" aria-pressed="false">never buy</button>
+  </div>
+</div>
+
+<div class="v2-answer v2-hidden">
+  <p class="v2-q">So, which square is worth more?</p>
+  <p class="v2-note" data-guessecho hidden></p>
+  <p>Under always buy, A beats B: 4.5 to 3. Under never buy, A drops to 0.9. Worse policy, lower value.</p>
+</div>
+
+<div class="v2-box v2-hidden">
+  <p class="v2-formula">V<sub>&#960;</sub>(s) = E<sub>&#960;</sub>[G | start in s]</p>
+  <p class="v2-boxcaption">V<sub>&#960;</sub>(s): the average return over many games that start in state s and follow policy &#960;. E<sub>&#960;</sub>: the average over all ways the game can go.</p>
+</div>
+
+<div class="v2-check v2-hidden">
+  <p class="v2-checktitle">Final check</p>
+  <p>Square C is like A under always buy, but its lucky roll happens only 1 time in 4, not 1 in 2. The lucky future still pays G = 9. What is C worth next to B and its sure 3?</p>
+  <div class="v2-opts" role="group" aria-label="Answer options">
+    <button type="button" class="v2-opt" data-correct="false">More than B</button>
+    <button type="button" class="v2-opt" data-correct="true">Less than B</button>
+    <button type="button" class="v2-opt" data-correct="false">The same as A</button>
+  </div>
+  <p class="v2-fb v2-hidden" data-fb aria-live="polite"></p>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant="V2"]');
+  if (!sec) return;
+
+  var policy = 'buy';
+  var done = { A: false, B: false };
+
+  var luckyData = {
+    buy: {
+      desc: 'you land on the last street of your set and buy it. The full set pays rent next turn.',
+      num: 'rewards 0, then 10. <span class="v2-num"><strong>G = 0 + 0.9 × 10 = 9</strong></span>'
+    },
+    skip: {
+      desc: 'you land on the last street of your set, but you do not buy. Your one street pays a little rent next turn.',
+      num: 'rewards 0, then 2. <span class="v2-num"><strong>G = 0 + 0.9 × 2 = 1.8</strong></span>'
+    }
+  };
+  var avgData = { buy: '(9 + 0) / 2 = 4.5', skip: '(1.8 + 0) / 2 = 0.9' };
+  var nameData = { buy: 'always buy', skip: 'never buy' };
+
+  function show(el) { el.classList.remove('v2-hidden'); }
+
+  function applyPolicy() {
+    sec.querySelector('.v2-policyname').textContent = nameData[policy];
+    sec.querySelectorAll('.v2-tog').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.policy === policy));
+    });
+    var treeA = sec.querySelector('[data-tree="A"]');
+    var leaf = treeA.querySelector('[data-leaf="lucky"]');
+    leaf.querySelector('[data-leafdesc]').textContent = luckyData[policy].desc;
+    leaf.querySelector('[data-leafnum]').innerHTML = luckyData[policy].num;
+    treeA.querySelector('[data-avgval]').textContent = avgData[policy];
+  }
+
+  sec.querySelectorAll('.v2-roll').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tree = sec.querySelector('[data-tree="' + btn.dataset.roll + '"]');
+      var leaf = tree.querySelector('.v2-leaf.v2-hidden');
+      if (leaf) {
+        show(leaf);
+        var branch = tree.querySelector('.v2-branch.v2-hidden');
+        if (branch) show(branch);
+        show(tree.querySelector('.v2-fork'));
+        var branches = tree.querySelectorAll('.v2-branch');
+        if (branches.length > 1) {
+          var shown = tree.querySelectorAll('.v2-leaf:not(.v2-hidden)').length;
+          branches.forEach(function (b, i) {
+            b.setAttribute('d', 'M0 50 H8 L30 ' + (shown < 2 ? '50' : (i === 0 ? '24' : '76')));
+          });
+        }
+      }
+      if (!tree.querySelector('.v2-leaf.v2-hidden')) {
+        done[btn.dataset.roll] = true;
+        btn.disabled = true;
+        btn.textContent = 'All futures shown';
+        show(tree.querySelector('[data-avg]'));
+        if (done.A && done.B) {
+          show(sec.querySelector('[data-gate="value"]'));
+          show(sec.querySelector('[data-gate="policy"]'));
+          show(sec.querySelector('.v2-answer'));
+          show(sec.querySelector('.v2-box'));
+          show(sec.querySelector('.v2-check'));
+        }
+      }
+    });
+  });
+
+  sec.querySelectorAll('.v2-guessbtn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      sec.querySelectorAll('.v2-guessbtn').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      show(sec.querySelector('.v2-guessnote'));
+      var echo = sec.querySelector('[data-guessecho]');
+      echo.textContent = 'You guessed ' + (btn.dataset.guess === 'A' ? 'Square A' : 'Square B') + '.';
+      echo.hidden = false;
+    });
+  });
+
+  sec.querySelectorAll('.v2-tog').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      policy = btn.dataset.policy;
+      applyPolicy();
+    });
+  });
+
+  var fb = sec.querySelector('[data-fb]');
+  sec.querySelectorAll('.v2-opt').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      sec.querySelectorAll('.v2-opt').forEach(function (b) {
+        b.classList.toggle('is-correct', b.dataset.correct === 'true');
+        b.classList.toggle('is-wrong', b === btn && b.dataset.correct !== 'true');
+      });
+      if (btn.dataset.correct === 'true') {
+        fb.textContent = 'Right. The lucky future still pays 9, but it comes only 1 time in 4, so the average falls to 9 / 4 = 2.25. B and its sure 3 win.';
+        fb.className = 'v2-fb is-good';
+      } else {
+        fb.textContent = 'Not quite. The lucky future pays 9 only 1 time in 4, so the average is 9 / 4 = 2.25, below the sure 3 of B.';
+        fb.className = 'v2-fb is-bad';
+      }
+    });
+  });
+
+  applyPolicy();
+})();
+</script>
+</section>
+</div><label class="note" for="note-C"><span>Where did Version C lose or confuse you? <em>optional</em></span><textarea id="note-C" rows="2" data-note="C" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-D" data-letter="D" hidden><header class="lesson-head"><span class="lesson-tag">Version D</span></header><div class="lesson-body"><section class="variant" data-variant="V6">
+  <style>
+    [data-variant="V6"],
+    [data-variant="V6"] * {
+      box-sizing: border-box;
+    }
+
+    [data-variant="V6"] {
+      color: var(--fg);
+      line-height: 1.5;
+      font-size: 1rem;
+    }
+
+    [data-variant="V6"] [hidden] {
+      display: none !important;
+    }
+
+    [data-variant="V6"] .v6-title {
+      margin: 0 0 0.35rem;
+      font-size: 1.35rem;
+      line-height: 1.25;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-lead {
+      margin: 0 0 0.85rem;
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-visual-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.75rem 0.95rem 0.8rem;
+      margin: 0 0 0.85rem;
+    }
+
+    [data-variant="V6"] .v6-visual-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
+      min-height: 1.85rem;
+    }
+
+    [data-variant="V6"] .v6-visual-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    [data-variant="V6"] .v6-policy-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    [data-variant="V6"] .v6-policy-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    [data-variant="V6"] .v6-policy-static {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1.5px solid var(--accent);
+      border-radius: 8px;
+      padding: 0.18rem 0.6rem;
+    }
+
+    [data-variant="V6"] .v6-policy-switch {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    [data-variant="V6"] .v6-pill-btn {
+      appearance: none;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 0.2rem 0.65rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    [data-variant="V6"] .v6-pill-btn:hover {
+      border-color: var(--accent);
+    }
+
+    [data-variant="V6"] .v6-pill-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--panel);
+      background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+    }
+
+    [data-variant="V6"] .v6-pill-btn:focus-visible,
+    [data-variant="V6"] .v6-btn:focus-visible,
+    [data-variant="V6"] .v6-opt:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    [data-variant="V6"] .v6-gamma-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 0.15rem 0.55rem;
+      margin-left: auto;
+    }
+
+    [data-variant="V6"] .v6-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    [data-variant="V6"] .v6-bar-fill {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transition: transform 0.35s ease, fill 0.25s ease;
+    }
+
+    [data-variant="V6"] .v6-svg-status {
+      margin: 0.45rem 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    [data-variant="V6"] .v6-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      margin-bottom: 0.85rem;
+    }
+
+    [data-variant="V6"] .v6-guess-card {
+      border-left: 3px solid var(--accent);
+    }
+
+    [data-variant="V6"] .v6-kicker {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.2rem;
+    }
+
+    [data-variant="V6"] .v6-kicker-good {
+      color: var(--good);
+    }
+
+    [data-variant="V6"] .v6-kicker-muted {
+      color: var(--muted);
+    }
+
+    [data-variant="V6"] .v6-belief-quote {
+      margin: 0;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.6rem;
+    }
+
+    [data-variant="V6"] .v6-btn {
+      appearance: none;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 0.36rem 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    [data-variant="V6"] .v6-btn:hover {
+      border-color: var(--accent);
+    }
+
+    [data-variant="V6"] .v6-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--bg);
+      background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+    }
+
+    [data-variant="V6"] .v6-reaction {
+      margin: 0.55rem 0 0;
+      padding: 0.42rem 0.7rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-beat {
+      margin: 0 0 0.75rem;
+    }
+
+    [data-variant="V6"] .v6-beat p {
+      margin: 0 0 0.45rem;
+    }
+
+    [data-variant="V6"] .v6-beat p:last-child {
+      margin-bottom: 0;
+    }
+
+    [data-variant="V6"] .v6-idea-box {
+      background: var(--panel);
+      background: color-mix(in srgb, var(--good) 8%, var(--panel));
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--good);
+      border-radius: 10px;
+      padding: 0.75rem 0.95rem;
+      margin: 0 0 0.85rem;
+    }
+
+    [data-variant="V6"] .v6-idea-box p {
+      margin: 0 0 0.4rem;
+    }
+
+    [data-variant="V6"] .v6-idea-box p:last-child {
+      margin-bottom: 0;
+    }
+
+    [data-variant="V6"] .v6-formula-box {
+      background: var(--panel);
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin: 0 0 0.95rem;
+    }
+
+    [data-variant="V6"] .v6-formula-intro {
+      margin: 0 0 0.45rem;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    [data-variant="V6"] .v6-formula-eq {
+      margin: 0;
+      padding: 0.3rem 0 0.1rem;
+      text-align: center;
+      font-size: 1.38rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-check-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 0.95rem;
+      margin: 0;
+    }
+
+    [data-variant="V6"] .v6-check-q {
+      margin: 0 0 0.7rem;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-options {
+      display: grid;
+      gap: 0.48rem;
+    }
+
+    [data-variant="V6"] .v6-opt {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      font-size: 0.94rem;
+      color: var(--fg);
+      background: var(--bg);
+      border: 1.5px solid var(--line);
+      border-radius: 8px;
+      padding: 0.52rem 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    [data-variant="V6"] .v6-opt:hover:not([aria-disabled="true"]) {
+      border-color: var(--accent);
+    }
+
+    [data-variant="V6"] .v6-opt[aria-disabled="true"] {
+      cursor: default;
+    }
+
+    [data-variant="V6"] .v6-opt.v6-opt-right {
+      border-color: var(--good);
+      background: var(--bg);
+      background: color-mix(in srgb, var(--good) 14%, var(--bg));
+      font-weight: 600;
+    }
+
+    [data-variant="V6"] .v6-opt.v6-opt-wrong {
+      border-color: var(--bad);
+      background: var(--bg);
+      background: color-mix(in srgb, var(--bad) 14%, var(--bg));
+    }
+
+    [data-variant="V6"] .v6-opt-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    [data-variant="V6"] .v6-opt-right .v6-opt-tag {
+      color: var(--good);
+    }
+
+    [data-variant="V6"] .v6-opt-wrong .v6-opt-tag {
+      color: var(--bad);
+    }
+
+    [data-variant="V6"] .v6-check-fb {
+      margin: 0.7rem 0 0;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--fg);
+    }
+
+    [data-variant="V6"] .v6-check-fb-right {
+      border-left: 3px solid var(--good);
+      background: color-mix(in srgb, var(--good) 10%, var(--bg));
+    }
+
+    [data-variant="V6"] .v6-check-fb-wrong {
+      border-left: 3px solid var(--bad);
+      background: color-mix(in srgb, var(--bad) 10%, var(--bg));
+    }
+
+    @media (max-width: 520px) {
+      [data-variant="V6"] .v6-visual-card,
+      [data-variant="V6"] .v6-card,
+      [data-variant="V6"] .v6-idea-box,
+      [data-variant="V6"] .v6-formula-box,
+      [data-variant="V6"] .v6-check-card {
+        padding: 0.75rem 0.8rem;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-variant="V6"] *,
+      [data-variant="V6"] *::before,
+      [data-variant="V6"] *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <h2 class="v6-title">Which square is better?</h2>
+  <p class="v6-lead">
+    You know return <strong>G</strong> (γ = 0.9). Start a Monopoly turn on <strong>Square A</strong> (pays 0 now) or <strong>Square B</strong> (pays 3 now).
+  </p>
+
+  <div class="v6-visual-card" data-role="visual-card">
+    <div class="v6-visual-top">
+      <span class="v6-visual-label" data-role="visual-intro-label">Starting rewards on each square</span>
+      <div class="v6-policy-wrap" data-role="policy-bar" hidden>
+        <span class="v6-policy-name">Policy:</span>
+        <span class="v6-policy-static" data-role="policy-static">Always buy the street you land on</span>
+        <div class="v6-policy-switch" data-role="policy-switch" role="group" aria-label="Choose policy" hidden>
+          <button type="button" class="v6-pill-btn" data-policy="always" aria-pressed="true">Always buy</button>
+          <button type="button" class="v6-pill-btn" data-policy="never" aria-pressed="false">Never buy</button>
+        </div>
+      </div>
+      <span class="v6-gamma-badge">γ = 0.9</span>
+    </div>
+
+    <svg class="v6-svg" viewBox="0 0 600 242" role="img" aria-labelledby="v6-svg-title v6-svg-desc">
+      <title id="v6-svg-title">Comparing Square A and Square B</title>
+      <desc id="v6-svg-desc">Shows immediate rewards, future dice outcomes, and returns G for Square A and Square B.</desc>
+
+      <defs>
+        <clipPath id="v6-clip-a">
+          <rect x="438" y="74" width="105" height="26" rx="6" />
+        </clipPath>
+        <clipPath id="v6-clip-b">
+          <rect x="438" y="182" width="105" height="26" rx="6" />
+        </clipPath>
+      </defs>
+
+      <!-- Column headers -->
+      <text data-svg="col-state" x="10" y="16" font-size="11" font-weight="700" letter-spacing="0.06em" fill="var(--muted)">SQUARE</text>
+      <text x="152" y="16" font-size="11" font-weight="700" letter-spacing="0.06em" fill="var(--muted)">DICE &amp; NEXT TURN</text>
+      <text x="342" y="16" font-size="11" font-weight="700" letter-spacing="0.06em" fill="var(--muted)">RETURN G</text>
+      <text data-svg="col-metric" x="438" y="16" font-size="11" font-weight="700" letter-spacing="0.06em" fill="var(--muted)">REWARD NOW</text>
+      <line x1="10" y1="24" x2="590" y2="24" stroke="var(--line)" stroke-width="1" />
+
+      <!-- Track A -->
+      <rect x="10" y="60" width="90" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+      <text x="55" y="84" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Square A</text>
+      <text x="55" y="103" text-anchor="middle" font-size="11.5" fill="var(--muted)">pays 0 now</text>
+
+      <!-- A connector curves -->
+      <path d="M 100 89 C 122 89, 126 55, 152 55" fill="none" stroke="var(--line)" stroke-width="1.5" />
+      <path d="M 100 89 C 122 89, 126 118, 152 118" fill="none" stroke="var(--line)" stroke-width="1.5" />
+
+      <!-- A veiled placeholders (Stage 1) -->
+      <g data-svg="a-veiled">
+        <rect x="152" y="32" width="178" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="241" y="59" text-anchor="middle" font-size="11.5" fill="var(--muted)">Next turn hidden</text>
+        <rect x="152" y="96" width="178" height="44" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="241" y="122" text-anchor="middle" font-size="11.5" fill="var(--muted)">Next turn hidden</text>
+
+        <rect x="342" y="32" width="80" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="382" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">?</text>
+        <rect x="342" y="96" width="80" height="44" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="382" y="123" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">?</text>
+      </g>
+
+      <!-- A revealed futures (Stage 2+) -->
+      <g data-svg="a-revealed" style="display: none;">
+        <rect x="114" y="63" width="26" height="16" rx="4" fill="var(--panel)" />
+        <text x="127" y="75" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">1/2</text>
+
+        <rect x="114" y="96" width="26" height="16" rx="4" fill="var(--panel)" />
+        <text x="127" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">1/2</text>
+
+        <!-- Lucky outcome -->
+        <rect x="152" y="32" width="178" height="46" rx="8" fill="var(--bg)" />
+        <rect data-svg="a-lucky-tint" x="152" y="32" width="178" height="46" rx="8" fill="var(--good)" fill-opacity="0.10" stroke="var(--good)" stroke-width="1.5" />
+        <text data-svg="a-lucky-title" x="162" y="51" font-size="12" font-weight="700" fill="var(--fg)">Lucky: buy last street</text>
+        <text data-svg="a-lucky-sub" x="162" y="68" font-size="11.5" fill="var(--muted)">Full set pays 10 next</text>
+
+        <line x1="330" y1="55" x2="342" y2="55" stroke="var(--line)" stroke-width="1.5" />
+
+        <rect x="342" y="32" width="80" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+        <text data-svg="a-lucky-g" x="382" y="52" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--good)">G = 9</text>
+        <text data-svg="a-lucky-math" x="382" y="69" text-anchor="middle" font-size="10.5" fill="var(--muted)">0 + 0.9 × 10</text>
+
+        <!-- Unlucky outcome -->
+        <rect x="152" y="96" width="178" height="44" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+        <text x="162" y="114" font-size="12" font-weight="700" fill="var(--fg)">Unlucky: empty square</text>
+        <text x="162" y="130" font-size="11.5" fill="var(--muted)">Pays 0 next</text>
+
+        <line x1="330" y1="118" x2="342" y2="118" stroke="var(--line)" stroke-width="1.5" />
+
+        <rect x="342" y="96" width="80" height="44" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+        <text x="382" y="115" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">G = 0</text>
+        <text x="382" y="131" text-anchor="middle" font-size="10.5" fill="var(--muted)">0 + 0</text>
+      </g>
+
+      <!-- A value bar -->
+      <text data-svg="a-bar-caption" x="438" y="64" font-size="11.5" fill="var(--muted)">Reward now</text>
+      <rect x="438" y="74" width="105" height="26" rx="6" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" />
+      <g clip-path="url(#v6-clip-a)">
+        <rect data-svg="a-bar-fill" class="v6-bar-fill" x="438" y="74" width="105" height="26" fill="var(--good)" style="transform: scaleX(0);" />
+      </g>
+      <text data-svg="a-bar-val" x="552" y="92" font-size="16" font-weight="700" fill="var(--muted)">0</text>
+
+      <!-- Separator between A and B -->
+      <line x1="10" y1="152" x2="590" y2="152" stroke="var(--line)" stroke-width="1" />
+
+      <!-- Track B -->
+      <rect x="10" y="166" width="90" height="58" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+      <text x="55" y="190" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Square B</text>
+      <text x="55" y="209" text-anchor="middle" font-size="11.5" fill="var(--muted)">pays 3 now</text>
+
+      <line x1="100" y1="195" x2="152" y2="195" stroke="var(--line)" stroke-width="1.5" />
+
+      <!-- B veiled placeholder (Stage 1) -->
+      <g data-svg="b-veiled">
+        <rect x="152" y="172" width="178" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="241" y="199" text-anchor="middle" font-size="11.5" fill="var(--muted)">Next turn hidden</text>
+        <rect x="342" y="172" width="80" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="382" y="200" text-anchor="middle" font-size="13" font-weight="700" fill="var(--muted)">?</text>
+      </g>
+
+      <!-- B revealed future (Stage 2+) -->
+      <g data-svg="b-revealed" style="display: none;">
+        <rect x="117" y="187" width="18" height="16" rx="4" fill="var(--panel)" />
+        <text x="126" y="199" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">1</text>
+
+        <rect x="152" y="172" width="178" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+        <text x="162" y="191" font-size="12" font-weight="700" fill="var(--fg)">Sure payout</text>
+        <text x="162" y="208" font-size="11.5" fill="var(--muted)">Pays 0 next</text>
+
+        <line x1="330" y1="195" x2="342" y2="195" stroke="var(--line)" stroke-width="1.5" />
+
+        <rect x="342" y="172" width="80" height="46" rx="8" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5" />
+        <text x="382" y="192" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">G = 3</text>
+        <text x="382" y="209" text-anchor="middle" font-size="10.5" fill="var(--muted)">3 + 0</text>
+      </g>
+
+      <!-- B value bar -->
+      <text data-svg="b-bar-caption" x="438" y="172" font-size="11.5" fill="var(--muted)">Reward now</text>
+      <rect x="438" y="182" width="105" height="26" rx="6" fill="var(--bg)" stroke="var(--line)" stroke-width="1.2" />
+      <g clip-path="url(#v6-clip-b)">
+        <rect data-svg="b-bar-fill" class="v6-bar-fill" x="438" y="182" width="105" height="26" fill="var(--accent)" style="transform: scaleX(0.6);" />
+      </g>
+      <text data-svg="b-bar-val" x="552" y="200" font-size="16" font-weight="700" fill="var(--accent)">3</text>
+
+      <!-- Reference dashed lines marking each square's value (Stage 2+) -->
+      <g data-svg="ref-line" style="display: none;">
+        <line data-svg="a-ref-line" x1="532.5" y1="70" x2="532.5" y2="112" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="4 3" stroke-opacity="0.85" />
+        <text data-svg="a-ref-label" x="532.5" y="127" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--good)">A = 4.5</text>
+        <line x1="501" y1="178" x2="501" y2="218" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" stroke-opacity="0.85" />
+        <text x="501" y="233" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">B = 3</text>
+      </g>
+    </svg>
+
+    <p class="v6-svg-status" data-role="svg-status" aria-live="polite" hidden></p>
+  </div>
+
+  <!-- Stage 1: Belief 1 -->
+  <div class="v6-card v6-guess-card" data-role="guess1-card">
+    <span class="v6-kicker">First guess</span>
+    <p class="v6-belief-quote">"A square is worth the reward you collect there, so B (pays 3) beats A (pays 0)."</p>
+    <div class="v6-btn-row" role="group" aria-label="First guess">
+      <button type="button" class="v6-btn" data-guess1="agree" aria-pressed="false">Agree</button>
+      <button type="button" class="v6-btn" data-guess1="disagree" aria-pressed="false">Disagree</button>
+    </div>
+    <p class="v6-reaction" data-role="guess1-reaction" aria-live="polite" hidden></p>
+  </div>
+
+  <!-- Stage 2: Refutation 1 + Belief 2 -->
+  <div data-role="stage2" hidden>
+    <div class="v6-beat">
+      <span class="v6-kicker v6-kicker-muted">Evidence</span>
+      <p>A <strong>state</strong> is the situation you decide in. Here, it is the square you start on.</p>
+      <p>A <strong>policy</strong> is your rule for choosing actions. Try "always buy the street you land on".</p>
+      <p>Under it, A gives G = 9 or 0 with equal chance, and B always gives 3.</p>
+    </div>
+
+    <div class="v6-idea-box">
+      <span class="v6-kicker v6-kicker-good">Corrected idea</span>
+      <p>The <strong>value</strong> of a state is the return you expect from that state onwards if you keep following your policy. "Expect" means the average over all the ways the game can go, because dice make the same start lead to different games.</p>
+      <p>Value is not the reward right now: A pays 0 now, yet averages <strong>4.5</strong> and beats B's <strong>3</strong>.</p>
+    </div>
+
+    <div class="v6-card v6-guess-card" data-role="guess2-card">
+      <span class="v6-kicker">Second guess</span>
+      <p class="v6-belief-quote">"So a square's value is a fixed property of the square."</p>
+      <div class="v6-btn-row" role="group" aria-label="Second guess">
+        <button type="button" class="v6-btn" data-guess2="agree" aria-pressed="false">Agree</button>
+        <button type="button" class="v6-btn" data-guess2="disagree" aria-pressed="false">Disagree</button>
+      </div>
+      <p class="v6-reaction" data-role="guess2-reaction" aria-live="polite" hidden></p>
+    </div>
+  </div>
+
+  <!-- Stage 3: Refutation 2 + Formula + Check -->
+  <div data-role="stage3" hidden>
+    <div class="v6-beat">
+      <span class="v6-kicker v6-kicker-muted">Evidence</span>
+      <p>Switch to "never buy". Skipping that street drops A's lucky return to 1.8, so its value falls to <strong>0.9</strong>.</p>
+    </div>
+
+    <div class="v6-idea-box">
+      <span class="v6-kicker v6-kicker-good">Corrected idea</span>
+      <p>Value depends on the policy: the same square is worth less if you play it worse.</p>
+    </div>
+
+    <div class="v6-formula-box">
+      <p class="v6-formula-intro">Write <strong>s</strong> for state, <strong>π</strong> for policy, and <strong>E</strong> for the average over all the ways the game can go:</p>
+      <p class="v6-formula-eq">V<sub>π</sub>(s) = E<sub>π</sub>[G | start in s]</p>
+    </div>
+
+    <div class="v6-check-card" data-role="check-card">
+      <span class="v6-kicker">Check</span>
+      <p class="v6-check-q">Square D pays 3 now like B, then gets A's 1/2 lucky or unlucky roll. Switching from "always buy" to "never buy", how does D compare to B (3)?</p>
+      <div class="v6-options" role="group" aria-label="Check options">
+        <button type="button" class="v6-opt" data-opt="a">
+          <span>Drops, but still beats B</span>
+          <span class="v6-opt-tag" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="v6-opt" data-opt="b">
+          <span>Drops below B, just like A did</span>
+          <span class="v6-opt-tag" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="v6-opt" data-opt="c">
+          <span>Stays at 3, because you collect 3 now</span>
+          <span class="v6-opt-tag" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="v6-opt" data-opt="d">
+          <span>Stays the same as under "always buy"</span>
+          <span class="v6-opt-tag" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="v6-check-fb" data-role="check-fb" aria-live="polite" hidden></p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root =
+        (document.currentScript && document.currentScript.closest('[data-variant="V6"]')) ||
+        document.querySelector('[data-variant="V6"]');
+      if (!root) return;
+
+      const state = {
+        stage: 1,
+        policy: 'always',
+        guess1: null,
+        guess2: null,
+        checkDone: false
+      };
+
+      const q = (sel) => root.querySelector(sel);
+      const qa = (sel) => Array.from(root.querySelectorAll(sel));
+
+      const introLabel = q('[data-role="visual-intro-label"]');
+      const policyBar = q('[data-role="policy-bar"]');
+      const policyStatic = q('[data-role="policy-static"]');
+      const policySwitch = q('[data-role="policy-switch"]');
+      const policyBtns = qa('[data-policy]');
+      const svgStatus = q('[data-role="svg-status"]');
+
+      const colState = q('[data-svg="col-state"]');
+      const colMetric = q('[data-svg="col-metric"]');
+      const aVeiled = q('[data-svg="a-veiled"]');
+      const aRevealed = q('[data-svg="a-revealed"]');
+      const bVeiled = q('[data-svg="b-veiled"]');
+      const bRevealed = q('[data-svg="b-revealed"]');
+      const refLine = q('[data-svg="ref-line"]');
+      const aRefLine = q('[data-svg="a-ref-line"]');
+      const aRefLabel = q('[data-svg="a-ref-label"]');
+
+      const aLuckyTint = q('[data-svg="a-lucky-tint"]');
+      const aLuckyTitle = q('[data-svg="a-lucky-title"]');
+      const aLuckySub = q('[data-svg="a-lucky-sub"]');
+      const aLuckyG = q('[data-svg="a-lucky-g"]');
+      const aLuckyMath = q('[data-svg="a-lucky-math"]');
+
+      const aBarCaption = q('[data-svg="a-bar-caption"]');
+      const aBarFill = q('[data-svg="a-bar-fill"]');
+      const aBarVal = q('[data-svg="a-bar-val"]');
+      const bBarCaption = q('[data-svg="b-bar-caption"]');
+      const bBarVal = q('[data-svg="b-bar-val"]');
+
+      const guess1Btns = qa('[data-guess1]');
+      const guess1Reaction = q('[data-role="guess1-reaction"]');
+      const stage2 = q('[data-role="stage2"]');
+
+      const guess2Btns = qa('[data-guess2]');
+      const guess2Reaction = q('[data-role="guess2-reaction"]');
+      const stage3 = q('[data-role="stage3"]');
+
+      const optBtns = qa('[data-opt]');
+      const checkFb = q('[data-role="check-fb"]');
+
+      const setSvgVisible = (el, show) => {
+        el.style.display = show ? '' : 'none';
+      };
+
+      const render = () => {
+        const revealed = state.stage >= 2;
+        const defined = state.stage >= 3;
+
+        introLabel.hidden = revealed;
+        policyBar.hidden = !defined;
+        policyStatic.hidden = state.stage !== 2;
+        policySwitch.hidden = state.stage < 3;
+
+        colState.textContent = defined ? 'STATE (SQUARE)' : 'SQUARE';
+        colMetric.textContent = revealed ? 'VALUE (AVG G)' : 'REWARD NOW';
+
+        setSvgVisible(aVeiled, !revealed);
+        setSvgVisible(aRevealed, revealed);
+        setSvgVisible(bVeiled, !revealed);
+        setSvgVisible(bRevealed, revealed);
+        setSvgVisible(refLine, revealed);
+
+        policyBtns.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.policy === state.policy));
+        });
+
+        if (!revealed) {
+          aBarCaption.textContent = 'Reward now';
+          aBarFill.style.transform = 'scaleX(0)';
+          aBarVal.textContent = '0';
+          aBarVal.setAttribute('fill', 'var(--muted)');
+          bBarCaption.textContent = 'Reward now';
+          bBarVal.setAttribute('fill', 'var(--accent)');
+          svgStatus.hidden = true;
+          return;
+        }
+
+        bBarCaption.textContent = 'Sure return';
+        svgStatus.hidden = false;
+
+        if (state.policy === 'always') {
+          aLuckyTint.setAttribute('fill', 'var(--good)');
+          aLuckyTint.setAttribute('stroke', 'var(--good)');
+          aLuckyTitle.textContent = 'Lucky: buy last street';
+          aLuckySub.textContent = 'Full set pays 10 next';
+          aLuckyG.textContent = 'G = 9';
+          aLuckyG.setAttribute('fill', 'var(--good)');
+          aLuckyMath.textContent = '0 + 0.9 × 10';
+          aBarCaption.textContent = '(9 + 0) / 2';
+          aBarFill.style.transform = 'scaleX(0.9)';
+          aBarFill.setAttribute('fill', 'var(--good)');
+          aBarVal.textContent = '4.5';
+          aBarVal.setAttribute('fill', 'var(--good)');
+          aRefLine.setAttribute('x1', '532.5');
+          aRefLine.setAttribute('x2', '532.5');
+          aRefLine.setAttribute('stroke', 'var(--good)');
+          aRefLabel.setAttribute('x', '532.5');
+          aRefLabel.textContent = 'A = 4.5';
+          aRefLabel.setAttribute('fill', 'var(--good)');
+          svgStatus.textContent = 'Under "always buy": Square A averages 4.5, ahead of Square B at 3.';
+        } else {
+          aLuckyTint.setAttribute('fill', 'var(--bad)');
+          aLuckyTint.setAttribute('stroke', 'var(--bad)');
+          aLuckyTitle.textContent = 'Lucky roll, skip buy';
+          aLuckySub.textContent = '1 street pays 2 next';
+          aLuckyG.textContent = 'G = 1.8';
+          aLuckyG.setAttribute('fill', 'var(--bad)');
+          aLuckyMath.textContent = '0 + 0.9 × 2';
+          aBarCaption.textContent = '(1.8 + 0) / 2';
+          aBarFill.style.transform = 'scaleX(0.18)';
+          aBarFill.setAttribute('fill', 'var(--bad)');
+          aBarVal.textContent = '0.9';
+          aBarVal.setAttribute('fill', 'var(--bad)');
+          aRefLine.setAttribute('x1', '456.9');
+          aRefLine.setAttribute('x2', '456.9');
+          aRefLine.setAttribute('stroke', 'var(--bad)');
+          aRefLabel.setAttribute('x', '456.9');
+          aRefLabel.textContent = 'A = 0.9';
+          aRefLabel.setAttribute('fill', 'var(--bad)');
+          svgStatus.textContent = 'Under "never buy": Square A drops to 0.9, behind Square B at 3.';
+        }
+      };
+
+      guess1Btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const choice = btn.dataset.guess1;
+          state.guess1 = choice;
+          if (state.stage < 2) state.stage = 2;
+
+          guess1Btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          guess1Reaction.textContent =
+            choice === 'agree'
+              ? 'That is a fair guess when you only look at the reward right now.'
+              : 'Good instinct. Future rewards can outweigh what you get right now.';
+          guess1Reaction.hidden = false;
+          stage2.hidden = false;
+
+          render();
+        });
+      });
+
+      guess2Btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const choice = btn.dataset.guess2;
+          state.guess2 = choice;
+          if (state.stage < 3) {
+            state.stage = 3;
+            state.policy = 'never';
+          }
+
+          guess2Btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          guess2Reaction.textContent =
+            choice === 'agree'
+              ? 'Easy to think so while only one rule is active.'
+              : 'Right. A square alone cannot set its own value.';
+          guess2Reaction.hidden = false;
+          stage3.hidden = false;
+
+          render();
+        });
+      });
+
+      policyBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.policy = btn.dataset.policy;
+          render();
+        });
+      });
+
+      const checkMessages = {
+        a: 'Right. Under "never buy", D falls from 7.5 to 3.9, because missing the set cuts future rent while 3 now plus half a chance at 1.8 still beats B\'s 3.',
+        b: 'Not quite. Unlike A (0 now), D still pays 3 right now plus half a chance at 1.8 later, so D drops from 7.5 to 3.9 and still beats B\'s 3.',
+        c: 'Not quite. Value includes future rewards too, so D falls from 7.5 under "always buy" to 3.9 under "never buy" and still beats B\'s 3.',
+        d: 'Not quite. Value depends on your policy: skipping the buy drops D\'s lucky return from 12 to 4.8, lowering D from 7.5 to 3.9.'
+      };
+
+      optBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.checkDone) return;
+          state.checkDone = true;
+          const chosen = btn.dataset.opt;
+          const isRight = chosen === 'a';
+
+          optBtns.forEach((b) => {
+            b.setAttribute('aria-disabled', 'true');
+            const tag = b.querySelector('.v6-opt-tag');
+            if (b.dataset.opt === 'a') {
+              b.classList.add('v6-opt-right');
+              tag.textContent = '✓ Right';
+            } else if (b === btn && !isRight) {
+              b.classList.add('v6-opt-wrong');
+              tag.textContent = '✕ Yours';
+            }
+          });
+
+          checkFb.textContent = checkMessages[chosen];
+          checkFb.classList.add(isRight ? 'v6-check-fb-right' : 'v6-check-fb-wrong');
+          checkFb.hidden = false;
+        });
+      });
+
+      render();
+    })();
+  </script>
+</section>
+</div><label class="note" for="note-D"><span>Where did Version D lose or confuse you? <em>optional</em></span><textarea id="note-D" rows="2" data-note="D" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-E" data-letter="E" hidden><header class="lesson-head"><span class="lesson-tag">Version E</span></header><div class="lesson-body"><section class="variant" data-variant="V1">
+<style>
+[data-variant="V1"]{color:var(--fg);background:var(--bg);font:inherit;line-height:1.5;max-width:42rem;margin:0 auto;padding:1rem}
+[data-variant="V1"] *{box-sizing:border-box}
+[data-variant="V1"] [hidden]{display:none !important}
+[data-variant="V1"] p{margin:.35rem 0}
+[data-variant="V1"] .beat{margin:1rem 0;padding-left:.8rem;border-left:3px solid var(--line)}
+[data-variant="V1"] .beat:focus{outline:none}
+[data-variant="V1"] .beat.now{border-left-color:var(--accent)}
+[data-variant="V1"] .term{font-weight:700;border-bottom:2px solid var(--accent)}
+[data-variant="V1"] .q{font-weight:700}
+[data-variant="V1"] .btn{font:inherit;color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:.5rem;padding:.4rem .9rem;margin:.3rem .4rem .3rem 0;cursor:pointer}
+[data-variant="V1"] .btn:hover{border-color:var(--accent)}
+[data-variant="V1"] .btn:focus-visible,[data-variant="V1"] .opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[data-variant="V1"] .btn[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+[data-variant="V1"] .btn.go{border-color:var(--accent)}
+[data-variant="V1"] .fb{color:var(--muted);min-height:1.5em}
+[data-variant="V1"] .viz{margin:1rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.6rem;background:var(--panel)}
+[data-variant="V1"] .strip{display:block;width:100%;max-width:26rem;margin:0 auto}
+[data-variant="V1"] .sq{fill:var(--bg);stroke:var(--line);stroke-width:2}
+[data-variant="V1"] .sq.key{stroke:var(--fg)}
+[data-variant="V1"] .sq.bet{stroke:var(--accent);stroke-width:4}
+[data-variant="V1"] .sl{fill:var(--fg);font-size:18px;font-weight:700;text-anchor:middle;font-family:inherit}
+[data-variant="V1"] .sc{fill:var(--muted);font-size:11px;text-anchor:middle;font-family:inherit}
+[data-variant="V1"] .viz:not(.s2) .rows{display:none}
+[data-variant="V1"] .viz:not(.s3) .val{display:none}
+[data-variant="V1"] .pol{margin:.7rem 0 .2rem;color:var(--muted)}
+[data-variant="V1"] .pol b{color:var(--fg)}
+[data-variant="V1"] .row{display:grid;grid-template-columns:3.6rem 1.8rem 1fr 7rem;align-items:stretch;margin:.5rem 0 0}
+[data-variant="V1"] .row+.row{margin-top:.9rem}
+[data-variant="V1"] .tile{align-self:center;height:3.6rem;border:2px solid var(--fg);background:var(--bg);border-radius:.4rem;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+[data-variant="V1"] .tile b{font-size:1.3rem}
+[data-variant="V1"] .tile span{font-size:.7rem;color:var(--muted)}
+[data-variant="V1"] .tile.bet{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+[data-variant="V1"] .forkw{position:relative;min-height:3rem}
+[data-variant="V1"] .fork{position:absolute;left:0;top:0;width:100%;height:100%}
+[data-variant="V1"] .fork path{fill:none;stroke:var(--muted);stroke-width:2;vector-effect:non-scaling-stroke}
+[data-variant="V1"] .futs{display:flex;flex-direction:column;gap:.4rem}
+[data-variant="V1"] .fut{border:1px solid var(--line);background:var(--bg);border-radius:.4rem;padding:.35rem .5rem;font-size:.82rem}
+[data-variant="V1"] .fh{font-weight:700}
+[data-variant="V1"] .fn{color:var(--muted)}
+[data-variant="V1"] .fg b{font-weight:700}
+[data-variant="V1"] .val{align-self:center;margin-left:.5rem;border:2px solid var(--line);border-radius:.5rem;padding:.35rem;text-align:center;background:var(--bg)}
+[data-variant="V1"] .vl{display:block;font-size:.75rem;color:var(--muted)}
+[data-variant="V1"] .vn{display:block;font-size:1.6rem;font-weight:700;line-height:1.2}
+[data-variant="V1"] .vs{display:block;font-size:.72rem;color:var(--muted)}
+[data-variant="V1"] .row.top .val{border-color:var(--good)}
+[data-variant="V1"] .row.top .val::after{content:"higher value";display:block;font-size:.7rem;color:var(--good);font-weight:700}
+[data-variant="V1"] .formula{margin:.8rem 0;padding:1rem;border:3px solid var(--accent);border-radius:.6rem;background:var(--panel);text-align:center;font-size:1rem}
+[data-variant="V1"] .formula .fx{white-space:nowrap}
+[data-variant="V1"] .formula .big{font-size:1.45rem;font-weight:700}
+[data-variant="V1"] .formula small{display:block;margin-top:.4rem;font-size:.85rem;color:var(--muted)}
+[data-variant="V1"] .check{margin-top:1.2rem;padding:.8rem;border:1px solid var(--line);border-radius:.6rem}
+[data-variant="V1"] .tag{font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+[data-variant="V1"] .opt{display:block;width:100%;text-align:left;font:inherit;color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:.5rem;padding:.5rem .7rem;margin:.4rem 0;cursor:pointer}
+[data-variant="V1"] .opt:hover{border-color:var(--accent)}
+[data-variant="V1"] .opt.good{border-color:var(--good)}
+[data-variant="V1"] .opt.bad{border-color:var(--bad)}
+[data-variant="V1"] .opt.locked{cursor:default}
+[data-variant="V1"] .cf{margin:.5rem 0 0;font-weight:600}
+[data-variant="V1"] .cf.good{color:var(--good)}
+[data-variant="V1"] .cf.bad{color:var(--bad)}
+@media (max-width:34rem){
+[data-variant="V1"] .row{grid-template-columns:2.8rem 1.2rem 1fr}
+[data-variant="V1"] .tile{height:2.8rem}
+[data-variant="V1"] .val{grid-column:1 / -1;margin:.4rem 0 0;display:flex;gap:.6rem;align-items:baseline;justify-content:center;flex-wrap:wrap}
+[data-variant="V1"] .vs{white-space:nowrap}
+}
+@media (prefers-reduced-motion:no-preference){
+[data-variant="V1"] .val,[data-variant="V1"] .tile,[data-variant="V1"] .opt,[data-variant="V1"] .btn{transition:border-color .25s,box-shadow .25s,background .25s}
+}
+</style>
+
+<div class="beat now" data-beat="1" tabindex="-1">
+<p>You are about to roll the dice. You could start your turn on square A or on square B.</p>
+<p class="q">Which would you rather start on?</p>
+<div>
+<button type="button" class="btn" data-bet="A" aria-pressed="false">Start on A</button>
+<button type="button" class="btn" data-bet="B" aria-pressed="false">Start on B</button>
+</div>
+<p class="fb" data-r="bf" aria-live="polite"></p>
+<button type="button" class="btn go" data-go="2" hidden>Show what could happen</button>
+</div>
+
+<div class="viz" data-r="viz">
+<svg class="strip" viewBox="0 0 320 62" role="img" aria-label="A strip of the board. Square A pays 0 now. Square B pays 3 now.">
+<rect class="sq" x="2" y="2" width="36" height="36" rx="5"/>
+<rect class="sq key" data-sq="A" x="42" y="2" width="36" height="36" rx="5"/>
+<rect class="sq" x="82" y="2" width="36" height="36" rx="5"/>
+<rect class="sq" x="122" y="2" width="36" height="36" rx="5"/>
+<rect class="sq" x="162" y="2" width="36" height="36" rx="5"/>
+<rect class="sq key" data-sq="B" x="202" y="2" width="36" height="36" rx="5"/>
+<rect class="sq" x="242" y="2" width="36" height="36" rx="5"/>
+<rect class="sq" x="282" y="2" width="36" height="36" rx="5"/>
+<text class="sl" x="60" y="27">A</text>
+<text class="sl" x="220" y="27">B</text>
+<text class="sc" x="60" y="56">pays 0 now</text>
+<text class="sc" x="220" y="56">pays 3 now</text>
+</svg>
+
+<div class="rows">
+<div class="pol">Policy: <b data-r="pol">always buy</b></div>
+
+<div class="row top" data-row="A">
+<div class="tile" data-tile="A"><b>A</b><span>start</span></div>
+<div class="forkw"><svg class="fork" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 C15 50 15 25 30 25"/><path d="M0 50 C15 50 15 75 30 75"/></svg></div>
+<div class="futs">
+<div class="fut"><div class="fh">Lucky roll, chance 1/2</div><div class="fn" data-r="al-note"></div><div class="fg">rewards <span data-r="al-rw"></span><br><b>G = <span data-r="al-g"></span></b></div></div>
+<div class="fut"><div class="fh">Unlucky roll, chance 1/2</div><div class="fn" data-r="au-note"></div><div class="fg">rewards <span data-r="au-rw"></span><br><b>G = <span data-r="au-g"></span></b></div></div>
+</div>
+<div class="val"><span class="vl">value</span><span class="vn" data-r="va"></span><span class="vs" data-r="vas"></span></div>
+</div>
+
+<div class="row" data-row="B">
+<div class="tile" data-tile="B"><b>B</b><span>start</span></div>
+<div class="forkw"><svg class="fork" viewBox="0 0 30 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50 H30"/></svg></div>
+<div class="futs">
+<div class="fut"><div class="fh">Sure thing, chance 1</div><div class="fn">A small payout now. Same under either rule.</div><div class="fg">rewards 3, then 0<br><b>G = 3 + 0.9 &times; 0 = 3</b></div></div>
+</div>
+<div class="val"><span class="vl">value</span><span class="vn">3</span><span class="vs">average: 3</span></div>
+</div>
+</div>
+</div>
+
+<div class="beat" data-beat="2" tabindex="-1" hidden>
+<p>The square you start on is your <span class="term">state</span>. Your rule for choosing actions is your <span class="term">policy</span>. Yours is: always buy the street you land on.</p>
+<p>B pays 3, then nothing. A pays 0 now, then the dice send it down two paths.</p>
+<button type="button" class="btn go" data-go="3">Next</button>
+</div>
+
+<div class="beat" data-beat="3" tabindex="-1" hidden>
+<p>Each path ends in a return G. The dice pick the path, so we take the average. That average is the <span class="term">value</span> of the state.</p>
+<p class="fb" style="color:var(--fg)" data-r="resolve"></p>
+<button type="button" class="btn go" data-go="4">Next</button>
+</div>
+
+<div class="beat" data-beat="4" tabindex="-1" hidden>
+<p>Now you get nervous and decide to never buy.</p>
+<button type="button" class="btn" data-r="toggle">Switch to never buy</button>
+<p class="fb" style="color:var(--fg)" data-r="tf" aria-live="polite"></p>
+<button type="button" class="btn go" data-go="5" hidden>Next</button>
+</div>
+
+<div class="beat" data-beat="5" tabindex="-1" hidden>
+<div class="formula">
+<span class="fx"><span class="big">V<sub>&pi;</sub>(s)</span> = the average return G over many games that start in s and follow &pi;</span>
+<small>s is the state you start in. &pi; is your policy.</small>
+</div>
+
+<div class="check">
+<span class="tag">Check</span>
+<p>Under always buy, square C is like A, but you get lucky only 1 time in 4. B still pays a sure 3. Which is worth more?</p>
+<button type="button" class="opt" data-ok="0">C, because a lucky game still returns 9</button>
+<button type="button" class="opt" data-ok="1">B, because C's big payoff comes too rarely</button>
+<button type="button" class="opt" data-ok="0">They are worth the same</button>
+<p class="cf" data-r="cf" aria-live="polite"></p>
+</div>
+</div>
+
+<script>
+(function(){
+var s=document.currentScript;
+var root=s&&s.closest?s.closest('[data-variant="V1"]'):null;
+if(!root){var all=document.querySelectorAll('[data-variant="V1"]');root=all[all.length-1];}
+if(!root)return;
+function $(q){return root.querySelector(q);}
+function $$(q){return Array.prototype.slice.call(root.querySelectorAll(q));}
+function set(k,t){var e=$('[data-r="'+k+'"]');if(e)e.textContent=t;}
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var D={
+buy:{pol:'always buy',
+al:['You land on the last street of your set and buy it. The full set pays rent next turn.','0, then 10','0 + 0.9 \u00d7 10 = 9'],
+au:['You land on an empty square.','0, then 0','0 + 0.9 \u00d7 0 = 0'],
+va:'4.5',vas:'average: (9 + 0) / 2'},
+never:{pol:'never buy',
+al:['You do not buy. Your one street pays a little rent next turn.','0, then 2','0 + 0.9 \u00d7 2 = 1.8'],
+au:['You land on an empty square.','0, then 0','0 + 0.9 \u00d7 0 = 0'],
+va:'0.9',vas:'average: (1.8 + 0) / 2'}
+};
+var rule='buy',bet=null,went5=false;
+var viz=$('[data-r="viz"]');
+
+function render(){
+var d=D[rule];
+set('pol',d.pol);
+set('al-note',d.al[0]);set('al-rw',d.al[1]);set('al-g',d.al[2]);
+set('au-note',d.au[0]);set('au-rw',d.au[1]);set('au-g',d.au[2]);
+set('va',d.va);set('vas',d.vas);
+$('[data-row="A"]').classList.toggle('top',rule==='buy');
+$('[data-row="B"]').classList.toggle('top',rule==='never');
+}
+
+function reveal(n){
+var b=$('[data-beat="'+n+'"]');
+if(!b)return;
+b.hidden=false;
+if(n>=3)viz.classList.add('s2');
+if(n>=4)viz.classList.add('s3');
+$$('.beat').forEach(function(x){x.classList.remove('now');});
+b.classList.add('now');
+try{b.focus({preventScroll:true});}catch(e){}
+if(b.scrollIntoView)b.scrollIntoView({block:'nearest',behavior:reduce?'auto':'smooth'});
+}
+
+function resolveText(){
+if(bet==='A')return 'You bet on A. Good bet. A pays 0 now, yet it is worth 4.5. B pays 3 now and is worth only 3. Value is not the reward you get right now.';
+return 'You bet on B. A sure 3 feels safe. But A pays 0 now and is worth 4.5. Value is not the reward you get right now.';
+}
+
+$$('[data-bet]').forEach(function(b){
+b.addEventListener('click',function(){
+bet=b.getAttribute('data-bet');
+$$('[data-bet]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+$$('[data-sq]').forEach(function(x){x.classList.toggle('bet',x.getAttribute('data-sq')===bet);});
+$$('[data-tile]').forEach(function(x){x.classList.toggle('bet',x.getAttribute('data-tile')===bet);});
+set('bf','You bet on '+bet+'. You can change your bet.');
+set('resolve',resolveText());
+var g=$('[data-go="2"]');
+if(g&&$('[data-beat="2"]').hidden)g.hidden=false;
+});
+});
+
+$$('[data-go]').forEach(function(b){
+b.addEventListener('click',function(){
+b.hidden=true;
+reveal(parseInt(b.getAttribute('data-go'),10));
+});
+});
+
+var tg=$('[data-r="toggle"]');
+tg.addEventListener('click',function(){
+rule=rule==='buy'?'never':'buy';
+render();
+if(rule==='never'){
+tg.textContent='Switch back to always buy';
+set('tf','A is now worth 0.9, and B wins. Same square, worse rule. Value depends on your policy.');
+}else{
+tg.textContent='Switch to never buy';
+set('tf','Back to always buy: A is worth 4.5 again. Same square, better rule, higher value.');
+}
+var n=$('[data-go="5"]');
+if(n&&!went5&&$('[data-beat="5"]').hidden)n.hidden=false;
+});
+
+var next5=$('[data-go="5"]');
+next5.addEventListener('click',function(){went5=true;});
+
+var locked=false;
+$$('.opt').forEach(function(o){
+o.addEventListener('click',function(){
+if(locked)return;
+locked=true;
+var ok=o.getAttribute('data-ok')==='1';
+$$('.opt').forEach(function(x){
+x.classList.add('locked');
+var good=x.getAttribute('data-ok')==='1';
+if(good){x.classList.add('good');x.appendChild(document.createTextNode(' (correct answer)'));}
+else if(x===o){x.classList.add('bad');x.appendChild(document.createTextNode(' (your answer)'));}
+});
+var f=$('[data-r="cf"]');
+f.className='cf '+(ok?'good':'bad');
+f.textContent=(ok?'Right. ':'Not quite. B is worth more. ')+'Only 1 game in 4 gets the 9, so C averages 9/4 = 2.25. That is below the sure 3 from B.';
+});
+});
+
+render();
+})();
+</script>
+</section>
+</div><label class="note" for="note-E"><span>Where did Version E lose or confuse you? <em>optional</em></span><textarea id="note-E" rows="2" data-note="E" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article><article class="lesson" id="lesson-F" data-letter="F" hidden><header class="lesson-head"><span class="lesson-tag">Version F</span></header><div class="lesson-body"><section class="variant" data-variant="V4">
+<style>
+  [data-variant="V4"]{max-width:720px;margin:0 auto;line-height:1.55}
+  [data-variant="V4"] *{box-sizing:border-box}
+  [data-variant="V4"] .beat{margin:1.2rem 0}
+  [data-variant="V4"] .gated{display:none}
+  [data-variant="V4"] .gated.on{display:block}
+  [data-variant="V4"] .btn{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:.5rem;padding:.45rem .85rem;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+  [data-variant="V4"] .btn:hover{border-color:var(--accent)}
+  [data-variant="V4"] .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  [data-variant="V4"] .btn[aria-pressed="true"]{border-color:var(--accent);font-weight:600}
+  [data-variant="V4"] .btn[disabled]{opacity:.5;cursor:default}
+  [data-variant="V4"] .guessrow{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+  [data-variant="V4"] .status{min-height:1.3em;color:var(--muted);font-size:.95rem;margin:.3rem 0}
+  [data-variant="V4"] .tree{display:flex;align-items:stretch;margin:.9rem 0;min-width:0}
+  [data-variant="V4"] .rootbox{border:1px solid var(--line);background:var(--panel);border-radius:.6rem;padding:.6rem .9rem;min-width:10rem;display:flex;flex-direction:column;justify-content:center;gap:.2rem;align-self:center}
+  [data-variant="V4"] .cellname{font-weight:600}
+  [data-variant="V4"] .cellsub{font-size:.85rem;color:var(--muted)}
+  [data-variant="V4"] .vbadge{display:none;margin-top:.25rem}
+  [data-variant="V4"] .vbadge.on{display:block}
+  [data-variant="V4"] .vlabel{display:block;font-size:.85rem;color:var(--muted)}
+  [data-variant="V4"] .vbadge .v{font-size:1.3rem;font-weight:700;color:var(--accent)}
+  [data-variant="V4"] .vcalc{display:block;font-size:.8rem;color:var(--muted)}
+  [data-variant="V4"] .fork{width:26px;flex:none;display:none}
+  [data-variant="V4"] .fork.on{display:block}
+  [data-variant="V4"] .fork svg{display:block;width:100%;height:100%}
+  [data-variant="V4"] .fork path{display:none}
+  [data-variant="V4"] .fork.on .fsolo{display:block}
+  [data-variant="V4"] .fork.fork2.on .fsolo{display:none}
+  [data-variant="V4"] .fork.fork2.on .ffork{display:block}
+  [data-variant="V4"] .branches{display:flex;flex-direction:column;gap:.5rem;justify-content:center;flex:1;min-width:0}
+  [data-variant="V4"] .branch{border:1px solid var(--line);background:var(--panel);border-radius:.6rem;padding:.5rem .7rem;display:none}
+  [data-variant="V4"] .branch.on{display:block}
+  [data-variant="V4"] .btop{font-weight:600}
+  [data-variant="V4"] .bnote{font-size:.85rem;color:var(--muted)}
+  [data-variant="V4"] .brew{font-size:.9rem}
+  [data-variant="V4"] .bg{font-size:.9rem;font-weight:600}
+  [data-variant="V4"] .formula{border:1px solid var(--accent);background:var(--panel);border-radius:.6rem;padding:.8rem 1rem;font-size:1.1rem;margin:1rem 0}
+  [data-variant="V4"] .fb{min-height:1.3em;margin:.5rem 0 0}
+  [data-variant="V4"] .fb.good{color:var(--good)}
+  [data-variant="V4"] .fb.bad{color:var(--bad)}
+  [data-variant="V4"] .opt.good{border-color:var(--good);font-weight:600}
+  [data-variant="V4"] .opt.bad{border-color:var(--bad)}
+  @media (prefers-reduced-motion: reduce){
+    [data-variant="V4"] *{transition:none !important;animation:none !important}
+  }
+</style>
+
+<div class="beat">
+  <p>A small robot roams a grid world. It waits in one cell, then moves. Cell A gives nothing this step. Cell B hands it a battery worth 3 right away. Which cell is worth more? Pick one. The answer comes at the end.</p>
+  <div class="guessrow" role="group" aria-label="Pick the cell you think is worth more">
+    <button type="button" class="btn guess" data-guess="A" aria-pressed="false">Cell A</button>
+    <button type="button" class="btn guess" data-guess="B" aria-pressed="false">Cell B</button>
+  </div>
+  <p id="v4-guessfb" class="status" aria-live="polite"></p>
+</div>
+
+<div class="beat">
+  <p>The cell the robot sits in when it decides is its state. Each future below shows its rewards, then its return G, the discounted total from the last lesson.</p>
+  <div class="tree" data-cell="A">
+    <div class="rootbox">
+      <div class="cellname">Cell A</div>
+      <div class="cellsub">a door ahead, open half the time</div>
+      <div class="vbadge">
+        <span class="vlabel">average G</span>
+        <span class="v"></span>
+        <span class="vcalc"></span>
+      </div>
+    </div>
+    <div class="fork" aria-hidden="true"><svg viewBox="0 0 26 100" preserveAspectRatio="none"><path class="fsolo" d="M0 50 H26" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" style="stroke:var(--line)"/><path class="ffork" d="M0 50 H9 M9 22 V78 M9 22 H26 M9 78 H26" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" style="stroke:var(--line)"/></svg></div>
+    <div class="branches">
+      <div class="branch">
+        <div class="btop"></div>
+        <div class="bnote"></div>
+        <div class="brew"></div>
+        <div class="bg"></div>
+      </div>
+      <div class="branch">
+        <div class="btop"></div>
+        <div class="bnote"></div>
+        <div class="brew"></div>
+        <div class="bg"></div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="btn reveal" data-cell="A">Show the first future</button>
+</div>
+
+<div class="beat gated" id="v4-vpara">
+  <p>That average is the value of state A. It is the return you can expect from here on: the average over all the ways the run can go, if the robot keeps following its rule.</p>
+</div>
+
+<div class="beat gated" id="v4-bblock">
+  <div class="tree" data-cell="B">
+    <div class="rootbox">
+      <div class="cellname">Cell B</div>
+      <div class="cellsub">a battery on the floor</div>
+      <div class="vbadge">
+        <span class="vlabel">average G</span>
+        <span class="v"></span>
+        <span class="vcalc"></span>
+      </div>
+    </div>
+    <div class="fork" aria-hidden="true"><svg viewBox="0 0 26 100" preserveAspectRatio="none"><path class="fsolo" d="M0 50 H26" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" style="stroke:var(--line)"/></svg></div>
+    <div class="branches">
+      <div class="branch">
+        <div class="btop"></div>
+        <div class="bnote"></div>
+        <div class="brew"></div>
+        <div class="bg"></div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="btn reveal" data-cell="B">Show the future</button>
+</div>
+
+<div class="beat gated" id="v4-polpara">
+  <p>A fixed rule for choosing actions is a policy. So far the rule was: always go through an open door. Switch to: never go through doors. Then an open door only gets the robot a small battery worth 2 next step. Watch the futures and the averages change.</p>
+  <div class="guessrow" role="group" aria-label="Choose a policy">
+    <button type="button" class="btn pol" data-pol="go" aria-pressed="true">always go through open doors</button>
+    <button type="button" class="btn pol" data-pol="skip" aria-pressed="false">never go through doors</button>
+  </div>
+</div>
+
+<div class="beat gated" id="v4-endblock">
+  <p><span id="v4-yourguess"></span>The answer depends on the rule. Under always-go, the value of A is 4.5 and the value of B is 3, so A wins, though A pays nothing this step. Value is not the reward you get right now. Under never-go, A drops to 0.9 and B is better. The same state, played with a worse rule, is worth less.</p>
+  <div class="formula">V<sub>&pi;</sub>(s) = the average return G over all the runs that start in state s and follow policy &pi;</div>
+</div>
+
+<div class="beat gated" id="v4-checkblock">
+  <p>Cell C is like A under always-go, but its door is open only 1 time in 4, not 1 in 2. The open-door future still returns G = 9. What is C worth next to B and its sure 3?</p>
+  <div class="guessrow" role="group" aria-label="Check options">
+    <button type="button" class="btn opt" data-ok="0">More than B</button>
+    <button type="button" class="btn opt" data-ok="1">Less than B</button>
+    <button type="button" class="btn opt" data-ok="0">The same as A</button>
+  </div>
+  <p id="v4-checkfb" class="fb" aria-live="polite"></p>
+</div>
+
+<script>
+(function () {
+  var sec = document.currentScript.closest('[data-variant="V4"]');
+  function q(s) { return sec.querySelector(s); }
+  function qa(s) { return Array.prototype.slice.call(sec.querySelectorAll(s)); }
+
+  var DATA = {
+    go: {
+      A: {
+        branches: [
+          { t: 'door open, half the time', n: 'the robot goes through and finds the charger', r: 'rewards: 0, then 10', g: '9' },
+          { t: 'door closed, half the time', n: 'nothing happens', r: 'rewards: 0, then 0', g: '0' }
+        ],
+        v: '4.5', c: '(9 + 0) / 2'
+      },
+      B: {
+        branches: [
+          { t: 'battery pickup, every time', n: 'picked up now, nothing after', r: 'rewards: 3, then 0', g: '3' }
+        ],
+        v: '3', c: 'every run returns 3'
+      }
+    },
+    skip: {
+      A: {
+        branches: [
+          { t: 'door open, half the time', n: 'the robot stays out and grabs a small battery', r: 'rewards: 0, then 2', g: '1.8' },
+          { t: 'door closed, half the time', n: 'nothing happens', r: 'rewards: 0, then 0', g: '0' }
+        ],
+        v: '0.9', c: '(1.8 + 0) / 2'
+      },
+      B: {
+        branches: [
+          { t: 'battery pickup, every time', n: 'picked up now, nothing after', r: 'rewards: 3, then 0', g: '3' }
+        ],
+        v: '3', c: 'every run returns 3'
+      }
+    }
+  };
+
+  var policy = 'go';
+  var revealed = { A: 0, B: 0 };
+  var guess = null;
+  var toggled = false;
+
+  function render() {
+    ['A', 'B'].forEach(function (cell) {
+      var d = DATA[policy][cell];
+      var tree = q('.tree[data-cell="' + cell + '"]');
+      var branches = tree.querySelectorAll('.branch');
+      for (var i = 0; i < branches.length; i++) {
+        var b = d.branches[i];
+        var el = branches[i];
+        el.querySelector('.btop').textContent = b.t;
+        el.querySelector('.bnote').textContent = b.n;
+        el.querySelector('.brew').textContent = b.r;
+        el.querySelector('.bg').textContent = 'return G = ' + b.g;
+        el.classList.toggle('on', revealed[cell] > i);
+      }
+      var fork = tree.querySelector('.fork');
+      fork.classList.toggle('on', revealed[cell] > 0);
+      fork.classList.toggle('fork2', revealed[cell] > 1);
+      var done = revealed[cell] >= d.branches.length;
+      var vb = tree.querySelector('.vbadge');
+      vb.classList.toggle('on', done);
+      if (done) {
+        vb.querySelector('.v').textContent = d.v;
+        vb.querySelector('.vcalc').textContent = d.c;
+      }
+      var btn = q('.reveal[data-cell="' + cell + '"]');
+      if (done) {
+        btn.hidden = true;
+      } else {
+        btn.hidden = false;
+        btn.disabled = false;
+        btn.textContent = revealed[cell] === 0
+          ? (d.branches.length > 1 ? 'Show the first future' : 'Show the future')
+          : 'Show the other future';
+      }
+    });
+    var aDone = revealed.A >= 2;
+    var bDone = revealed.B >= 1;
+    q('#v4-vpara').classList.toggle('on', aDone);
+    q('#v4-bblock').classList.toggle('on', aDone);
+    q('#v4-polpara').classList.toggle('on', bDone);
+    q('#v4-endblock').classList.toggle('on', toggled);
+    q('#v4-checkblock').classList.toggle('on', toggled);
+    q('#v4-yourguess').textContent = guess ? 'You guessed cell ' + guess + '. ' : '';
+  }
+
+  qa('.guess').forEach(function (b) {
+    b.addEventListener('click', function () {
+      guess = b.getAttribute('data-guess');
+      qa('.guess').forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      q('#v4-guessfb').textContent = 'Guessed cell ' + guess + '. You can change your mind.';
+    });
+  });
+
+  qa('.reveal').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var cell = b.getAttribute('data-cell');
+      if (revealed[cell] < DATA[policy][cell].branches.length) {
+        revealed[cell] += 1;
+        render();
+      }
+    });
+  });
+
+  qa('.pol').forEach(function (b) {
+    b.addEventListener('click', function () {
+      policy = b.getAttribute('data-pol');
+      toggled = true;
+      qa('.pol').forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
+      render();
+    });
+  });
+
+  qa('.opt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var fb = q('#v4-checkfb');
+      if (b.getAttribute('data-ok') === '1') {
+        b.classList.add('good');
+        fb.className = 'fb good';
+        fb.textContent = 'Right: the lucky run still returns 9, but it comes only 1 time in 4, so rarer luck pulls the average down to 9 / 4 = 2.25, below B\'s sure 3.';
+        qa('.opt').forEach(function (x) { x.disabled = true; });
+      } else {
+        b.classList.add('bad');
+        fb.className = 'fb bad';
+        fb.textContent = 'Not this one: the door opens only 1 time in 4, so rarer luck pulls the average down to 9 / 4 = 2.25, below B\'s 3. Try again.';
+      }
+    });
+  });
+
+  render();
+})();
+</script>
+</section>
+</div><label class="note" for="note-F"><span>Where did Version F lose or confuse you? <em>optional</em></span><textarea id="note-F" rows="2" data-note="F" placeholder="e.g. the second paragraph, I did not get why..."></textarea></label></article>
+  <div class="nav" id="lesson-nav"><button type="button" id="prev">Previous</button><button type="button" id="next">Next version</button></div>
+  <section class="decision" id="decision" hidden aria-labelledby="decide-title">
+    <h2 id="decide-title">Your picks</h2>
+    <div class="row"><span>Favourite</span><div class="picks" role="radiogroup" aria-label="Favourite"><label class="pick"><input type="radio" name="fav" value="A" id="fav-A"><span>A</span></label><label class="pick"><input type="radio" name="fav" value="B" id="fav-B"><span>B</span></label><label class="pick"><input type="radio" name="fav" value="C" id="fav-C"><span>C</span></label><label class="pick"><input type="radio" name="fav" value="D" id="fav-D"><span>D</span></label><label class="pick"><input type="radio" name="fav" value="E" id="fav-E"><span>E</span></label><label class="pick"><input type="radio" name="fav" value="F" id="fav-F"><span>F</span></label></div></div>
+    <div class="row"><span>Least favourite</span><div class="picks" role="radiogroup" aria-label="Least favourite"><label class="pick"><input type="radio" name="least" value="A" id="least-A"><span>A</span></label><label class="pick"><input type="radio" name="least" value="B" id="least-B"><span>B</span></label><label class="pick"><input type="radio" name="least" value="C" id="least-C"><span>C</span></label><label class="pick"><input type="radio" name="least" value="D" id="least-D"><span>D</span></label><label class="pick"><input type="radio" name="least" value="E" id="least-E"><span>E</span></label><label class="pick"><input type="radio" name="least" value="F" id="least-F"><span>F</span></label></div></div>
+    <div class="parts"><p class="parts-head">Best part of each kind <em>optional</em></p><div class="row"><span>Best start</span><div class="picks" role="radiogroup" aria-label="Best start"><label class="pick"><input type="radio" name="part-start" value="A" id="part-start-A"><span>A</span></label><label class="pick"><input type="radio" name="part-start" value="B" id="part-start-B"><span>B</span></label><label class="pick"><input type="radio" name="part-start" value="C" id="part-start-C"><span>C</span></label><label class="pick"><input type="radio" name="part-start" value="D" id="part-start-D"><span>D</span></label><label class="pick"><input type="radio" name="part-start" value="E" id="part-start-E"><span>E</span></label><label class="pick"><input type="radio" name="part-start" value="F" id="part-start-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-start" value="" id="part-start-none"><span>none</span></label></div></div><div class="row"><span>Best picture</span><div class="picks" role="radiogroup" aria-label="Best picture"><label class="pick"><input type="radio" name="part-picture" value="A" id="part-picture-A"><span>A</span></label><label class="pick"><input type="radio" name="part-picture" value="B" id="part-picture-B"><span>B</span></label><label class="pick"><input type="radio" name="part-picture" value="C" id="part-picture-C"><span>C</span></label><label class="pick"><input type="radio" name="part-picture" value="D" id="part-picture-D"><span>D</span></label><label class="pick"><input type="radio" name="part-picture" value="E" id="part-picture-E"><span>E</span></label><label class="pick"><input type="radio" name="part-picture" value="F" id="part-picture-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-picture" value="" id="part-picture-none"><span>none</span></label></div></div><div class="row"><span>Clearest text</span><div class="picks" role="radiogroup" aria-label="Clearest text"><label class="pick"><input type="radio" name="part-text" value="A" id="part-text-A"><span>A</span></label><label class="pick"><input type="radio" name="part-text" value="B" id="part-text-B"><span>B</span></label><label class="pick"><input type="radio" name="part-text" value="C" id="part-text-C"><span>C</span></label><label class="pick"><input type="radio" name="part-text" value="D" id="part-text-D"><span>D</span></label><label class="pick"><input type="radio" name="part-text" value="E" id="part-text-E"><span>E</span></label><label class="pick"><input type="radio" name="part-text" value="F" id="part-text-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-text" value="" id="part-text-none"><span>none</span></label></div></div><div class="row"><span>Best check</span><div class="picks" role="radiogroup" aria-label="Best check"><label class="pick"><input type="radio" name="part-check" value="A" id="part-check-A"><span>A</span></label><label class="pick"><input type="radio" name="part-check" value="B" id="part-check-B"><span>B</span></label><label class="pick"><input type="radio" name="part-check" value="C" id="part-check-C"><span>C</span></label><label class="pick"><input type="radio" name="part-check" value="D" id="part-check-D"><span>D</span></label><label class="pick"><input type="radio" name="part-check" value="E" id="part-check-E"><span>E</span></label><label class="pick"><input type="radio" name="part-check" value="F" id="part-check-F"><span>F</span></label><label class="pick none"><input type="radio" name="part-check" value="" id="part-check-none"><span>none</span></label></div></div></div>
+    <label class="row" for="why"><span>Why, in one line</span><textarea id="why" class="why" rows="2" placeholder="What made the favourite work for you, and the other not?"></textarea></label>
+    <button type="button" class="save" id="save" disabled>Save my picks</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="copybox" id="copy-box" hidden><p>This copy of the page cannot save. Copy your picks and paste them into the chat with Claude.</p><textarea id="copy-text" rows="7" readonly></textarea><button type="button" class="save" id="copy-btn">Copy picks</button></div>
+    <div class="reveal" id="reveal" hidden><h2>Behind each version</h2><div class="reveal-table"><table><thead><tr><th>Version</th><th>Approach</th><th>Inspired by</th><th>Written by</th></tr></thead><tbody id="reveal-body"></tbody></table></div></div>
+  </section>
+</main>
+<script id="reveal-data" type="application/json">{"A": {"approach": "Bridge from the last lesson", "moves": "recap of return, then why one square has many returns, average named value", "inspired_by": "Building on prior knowledge, advance organisers (Ausubel)", "writer": "GPT-6.2-Sol via Codex"}, "B": {"approach": "Run the experiment", "moves": "play games from a square until the average settles, then name it", "inspired_by": "Monte Carlo estimation, explorable explanations", "writer": "Gemini 4 Neon (XHigh) via Antigravity"}, "C": {"approach": "Curiosity question, then a branching picture", "moves": "opening question answered at the end, dice tree revealed step by step, rule toggle", "inspired_by": "Curiosity gap, predict-observe-explain, Brilliant", "writer": "GLM 5.3"}, "D": {"approach": "Misconception first", "moves": "commit to a tempting wrong belief, see it break, twice", "inspired_by": "Refutation texts and conceptual change research", "writer": "Gemini 4 Hydrogen (XHigh) via Antigravity"}, "E": {"approach": "Story with a stake, continued", "moves": "Monopoly scene and a bet on which square, terms arrive with the story, rule switch twist", "inspired_by": "Story hooks (Nicky Case), concrete before abstract", "writer": "Claude Sonnet 5.5 via Antigravity"}, "F": {"approach": "Curiosity question, then a branching picture, robot grid world", "moves": "same as V2 in a generic textbook setting", "inspired_by": "Classic gridworld examples (Sutton and Barto)", "writer": "GLM 5.3"}}</script>
+<script id="round-data" type="application/json">{"id": "r2", "concept": "The value of a state"}</script>
+<script>
+(function () {
+  var REVEAL = JSON.parse(document.getElementById('reveal-data').textContent);
+  var ROUND = JSON.parse(document.getElementById('round-data').textContent);
+  var letters = Object.keys(REVEAL).sort();
+  var order = letters.concat(['decide']);
+  var current = letters[0];
+  var draftKey = 'taste-rounds-draft-' + ROUND.id;
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var draft = {};
+  try { draft = JSON.parse(load(draftKey) || '{}') || {}; } catch (e) { draft = {}; }
+
+  function show(letter) {
+    current = letter;
+    letters.forEach(function (l) { document.getElementById('lesson-' + l).hidden = l !== letter; });
+    document.getElementById('decision').hidden = letter !== 'decide';
+    document.getElementById('lesson-nav').hidden = letter === 'decide';
+    document.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.letter === letter)); });
+    if (letter !== 'decide') { document.getElementById('tab-' + letter).classList.add('is-seen'); }
+    var i = order.indexOf(letter);
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').textContent = i === letters.length - 1 ? 'Decide' : 'Next version';
+    window.scrollTo({ top: 0 });
+  }
+  document.querySelectorAll('.tab').forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.letter); }); });
+  document.getElementById('prev').addEventListener('click', function () { show(order[Math.max(0, order.indexOf(current) - 1)]); });
+  document.getElementById('next').addEventListener('click', function () { show(order[Math.min(order.length - 1, order.indexOf(current) + 1)]); });
+
+  document.querySelectorAll('[data-note]').forEach(function (ta) {
+    ta.value = (draft.notes && draft.notes[ta.dataset.note]) || '';
+    ta.addEventListener('input', function () { draft.notes = draft.notes || {}; draft.notes[ta.dataset.note] = ta.value; store(draftKey, JSON.stringify(draft)); });
+  });
+  var why = document.getElementById('why');
+  why.value = draft.why || '';
+  why.addEventListener('input', function () { draft.why = why.value; store(draftKey, JSON.stringify(draft)); refresh(); });
+
+  function picked(name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function refresh() {
+    var fav = picked('fav'), least = picked('least');
+    document.querySelectorAll('input[name="least"]').forEach(function (r) { r.disabled = r.value === fav; if (r.disabled && r.checked) r.checked = false; });
+    document.querySelectorAll('input[name="fav"]').forEach(function (r) { r.disabled = r.value === picked('least'); });
+    document.getElementById('save').disabled = !(fav && picked('least') && why.value.trim().length >= 3) || !backend;
+  }
+  document.querySelectorAll('.picks input').forEach(function (r) { r.addEventListener('change', function () { draft[r.name] = r.value; store(draftKey, JSON.stringify(draft)); refresh(); }); });
+  ['fav', 'least', 'part-start', 'part-picture', 'part-text', 'part-check'].forEach(function (n) { if (draft[n]) { var el = document.getElementById(n + '-' + draft[n]); if (el) el.checked = true; } });
+
+  function setStatus(msg, kind) { var s = document.getElementById('status'); s.textContent = msg; s.className = 'status' + (kind ? ' ' + kind : ''); }
+  function renderReveal(saved) {
+    var body = document.getElementById('reveal-body');
+    body.textContent = '';
+    letters.forEach(function (l) {
+      var r = REVEAL[l], tr = document.createElement('tr');
+      if (saved.favourite === l) tr.className = 'fav';
+      if (saved.least === l) tr.className = 'least';
+      [l + (saved.favourite === l ? ' (favourite)' : saved.least === l ? ' (least)' : ''), r.approach + ': ' + r.moves, r.inspired_by, r.writer].forEach(function (txt) {
+        var td = document.createElement('td'); td.textContent = txt; tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById('reveal').hidden = false;
+  }
+
+  var backend = null, docRef = null;
+  var apiUrl = '/api/picks/' + encodeURIComponent(ROUND.id);
+  var SAVED_MSG = 'Saved. You can change your picks and save again.';
+  function setBackend(b) {
+    backend = b;
+    document.getElementById('save').textContent = b === 'copy' ? 'Show my picks to copy' : 'Save my picks';
+    refresh();
+  }
+  refresh();
+  show(current);
+  var isLocal = location.protocol === 'http:' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  if (window.claude && typeof window.claude.use === 'function') {
+    window.claude.use('db').then(function (db) {
+      if (!db) { setBackend('copy'); return; }
+      docRef = db.doc('rounds/' + ROUND.id);
+      setBackend('claude');
+      var timer = setTimeout(function () { setStatus('Saved picks could not be loaded yet.', 'err'); }, 10000);
+      docRef.onSnapshot(function (snap) {
+        if (!snap.metadata.fromCache) clearTimeout(timer);
+        if (snap.exists) { renderReveal(snap.data()); setStatus(SAVED_MSG, 'ok'); }
+        refresh();
+      }, function () { clearTimeout(timer); setStatus('Saved picks could not be loaded.', 'err'); });
+    }, function () { setBackend('copy'); });
+  } else if (isLocal) {
+    fetch(apiUrl, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (s) { setBackend('local'); if (s && s.favourite) { renderReveal(s); setStatus(SAVED_MSG, 'ok'); } })
+      .catch(function () { setBackend('copy'); });
+  } else {
+    setBackend('copy');
+  }
+
+  function showCopy(payload) {
+    var box = document.getElementById('copy-box'), ta = document.getElementById('copy-text');
+    ta.value = 'Taste round ' + ROUND.id + ' picks:\n' + JSON.stringify(payload, null, 1);
+    box.hidden = false;
+    setStatus('');
+  }
+  document.getElementById('copy-btn').addEventListener('click', function () {
+    var ta = document.getElementById('copy-text');
+    function manual() { ta.focus(); ta.select(); setStatus('Press Cmd+C to copy, then paste it into the chat.', ''); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ta.value).then(function () { setStatus('Copied. Paste it into the chat with Claude.', 'ok'); }, manual);
+    } else { manual(); }
+  });
+
+  document.getElementById('save').addEventListener('click', function () {
+    if (!backend) return;
+    var notes = {};
+    document.querySelectorAll('[data-note]').forEach(function (ta) { if (ta.value.trim()) notes[ta.dataset.note] = ta.value.trim().slice(0, 1000); });
+    var best = {}; ['start', 'picture', 'text', 'check'].forEach(function (k) { var v = picked('part-' + k); if (v) best[k] = v; });
+    var payload = { round: ROUND.id, favourite: picked('fav'), least: picked('least'), best: best, why: why.value.trim().slice(0, 1000), notes: notes, savedAt: new Date().toISOString() };
+    var btn = document.getElementById('save');
+    if (backend === 'copy') { renderReveal(payload); showCopy(payload); return; }
+    btn.disabled = true; setStatus('Saving...');
+    var done = function () { setStatus(SAVED_MSG, 'ok'); renderReveal(payload); refresh(); };
+    if (backend === 'claude') {
+      docRef.set(payload).then(done).catch(function (e) { setStatus(e && e.code === 'invalid_argument' ? 'Your account can view this page but not save picks.' : 'Saving failed. Try again in a moment.', 'err'); refresh(); });
+    } else {
+      fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); done(); })
+        .catch(function () { setStatus('Saving failed. Is the local server still running?', 'err'); refresh(); });
+    }
+  });
+})();
+</script>
