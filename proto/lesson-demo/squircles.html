@@ -79,8 +79,8 @@ h1 { font-size: 24px; margin: 0 0 6px; } .sub { color: var(--ink-3); margin: 0 0
 .mag { width: 260px; height: 160px; background: var(--accent-tint); border: 3px solid var(--accent); }
 /* Radii: base x --size; the squircle side also x --boost. Strength: superellipse(--k), 1 = round, 2 = squircle. */
 .grid { --size: 1; --boost: 1.4; --k: 2; }
-.round *, .round { corner-shape: round; --f: var(--size); }
-.sq *, .sq { corner-shape: superellipse(var(--k)); --f: calc(var(--size) * var(--boost)); }
+.round *, .round, .round *::before, .round *::after { corner-shape: round; --f: var(--size); }
+.sq *, .sq, .sq *::before, .sq *::after { corner-shape: superellipse(var(--k)); --f: calc(var(--size) * var(--boost)); }
 .cell .choice-tile { border-radius: calc(14px * var(--f)); } .cell .choice-key { border-radius: calc(8px * var(--f)); }
 .cell .beat-feedback { border-radius: calc(18px * var(--f)); } .cell .dl-fb-icon { border-radius: calc(12px * var(--f)); }
 .cell .dl-calc-box { border-radius: calc(14px * var(--f)); } .cell .dl-box { border-radius: calc(20px * var(--f)); } .cell .dl-box-icon { border-radius: calc(14px * var(--f)); }
@@ -113,10 +113,10 @@ h1 { font-size: 24px; margin: 0 0 6px; } .sub { color: var(--ink-3); margin: 0 0
 <div class="label">Calculation box</div><div class="cell round"><div class="dl-calc-box"><div class="dl-calc">target = 2 + 4 = 6</div><div class="dl-calc">TD error = 6 − 4 = +2</div></div></div><div class="cell sq"><div class="dl-calc-box"><div class="dl-calc">target = 2 + 4 = 6</div><div class="dl-calc">TD error = 6 − 4 = +2</div></div></div>
 <div class="label">Kubo's speech bubble</div><div class="cell round"><div class="kubo-speech-bubble" style="display:inline-block">You sent the robot out five times.</div></div><div class="cell sq"><div class="kubo-speech-bubble" style="display:inline-block">You sent the robot out five times.</div></div>
 <div class="label">Box inside a picture (SVG)</div><div class="cell round"><svg viewBox="0 0 260 90" width="260" height="90"><rect x="10" y="10" width="110" height="70" rx="14" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"/><text x="65" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Kitchen</text><rect x="140" y="10" width="110" height="70" rx="14" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2"/><text x="195" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Charger</text></svg></div><div class="cell sq"><svg viewBox="0 0 260 90" width="260" height="90"><rect x="10" y="10" width="110" height="70" rx="14" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"/><text x="65" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Kitchen</text><rect x="140" y="10" width="110" height="70" rx="14" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2"/><text x="195" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Charger</text></svg></div>
-<div class="label">Pill button (stays round in the frame)</div><div class="cell round"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div><div class="cell sq"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div>
+<div class="label">Pill button</div><div class="cell round"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div><div class="cell sq"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div>
 <div class="label">Magnified corner</div><div class="cell round"><div class="mag"></div></div><div class="cell sq"><div class="mag"></div></div>
 </div>
-<p class="note">The pill button is the same on both sides here, because the frame keeps pills round; a squircled capsule gets flatter ends. Without corner-shape support (older browsers), the right column looks like the left.</p>
+<p class="note">On this page the right column squircles everything, including the pill button and its highlight, so you can judge it. The lesson frame currently keeps pills round, because a squircled capsule gets flatter ends; say if pills should be squircles too. Icons, Kubo and text are drawings, not boxes, so corner shapes don't apply to them. At small radii the difference is subtle: raise the corner size to see it. Without corner-shape support (older browsers), the right column looks like the left.</p>
 </div>
 <script>
 (function () {
