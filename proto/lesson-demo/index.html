@@ -99,6 +99,94 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
   <span></span>
   <button type="button" id="btn-primary-footer" class="btn-tactile pill sheen-once go">Continue</button>
 </div></div></footer>
+<script>
+/* Squircle fallback for browsers without CSS corner-shape (Safari, Firefox, older Chromium).
+   For each matched box it draws background, border and the 3D lip (a "0 Npx 0 colour" box-shadow) as one
+   superellipse SVG behind the content, and makes the box's own background, border and shadow transparent.
+   It redraws on resize, class changes (selected, correct, wrong), hover and theme changes.
+   Usage: window.DLSquircle.init(rootEl, { selector, exponent, boost, force })  ->  { redraw() } */
+(function () {
+  function superPath(x, y, w, h, R, n) {
+    var N = 14, pts = [];
+    R = Math.max(0, Math.min(R, w / 2, h / 2));
+    [[x + w - R, y + R, -Math.PI / 2], [x + w - R, y + h - R, 0], [x + R, y + h - R, Math.PI / 2], [x + R, y + R, Math.PI]].forEach(function (c) {
+      for (var i = 0; i <= N; i++) {
+        var t = c[2] + (i / N) * Math.PI / 2, ct = Math.cos(t), st = Math.sin(t);
+        pts.push((c[0] + R * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n)).toFixed(2) + ' ' + (c[1] + R * Math.sign(st) * Math.pow(Math.abs(st), 2 / n)).toFixed(2));
+      }
+    });
+    return 'M' + pts.join(' L') + ' Z';
+  }
+  function lipOf(shadow) {
+    // The first non-inset shadow without blur and with a downward offset, e.g. "rgb(0, 104, 195) 0px 5px 0px 0px".
+    if (!shadow || shadow === 'none') return null;
+    var parts = shadow.split(/,(?![^(]*\))/);
+    for (var i = 0; i < parts.length; i++) {
+      var s = parts[i].trim(); if (/inset/.test(s)) continue;
+      var cre = /(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)|#[0-9a-f]{3,8}/i;
+      var color = (s.match(cre) || [])[0];
+      var nums = s.replace(cre, '').match(/-?\d*\.?\d+px/g) || [];
+      var dy = parseFloat(nums[1] || '0'), blur = parseFloat(nums[2] || '0');
+      if (color && dy > 0 && blur === 0) return { color: color, dy: dy };
+    }
+    return null;
+  }
+  function init(root, opts) {
+    opts = opts || {};
+    var supported = window.CSS && CSS.supports && CSS.supports('corner-shape', 'squircle');
+    var active = opts.force || !supported;
+    var api = { active: active, supported: !!supported, redraw: function () {} };
+    if (!active) return api;
+    var style = document.createElement('style');
+    style.textContent = '.dl-sq-on { background-color: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; isolation: isolate; }'
+      + '.dl-sq-skin { position: absolute; pointer-events: none; z-index: -1; background-repeat: no-repeat; background-size: 100% 100%; }';
+    document.head.appendChild(style);
+    var els = [];
+    function draw(el) {
+      var skin = el.querySelector(':scope > .dl-sq-skin');
+      el.classList.remove('dl-sq-on');                 // read the real colours, then hide them again
+      var cs = getComputedStyle(el);
+      var w = el.offsetWidth, h = el.offsetHeight, r = parseFloat(cs.borderTopLeftRadius) || 0;
+      if (/%/.test(cs.borderTopLeftRadius)) r = Math.min(w, h) * parseFloat(cs.borderTopLeftRadius) / 100;
+      var bw = parseFloat(cs.borderTopWidth) || 0, bc = cs.borderTopColor, bg = cs.backgroundColor, lip = lipOf(cs.boxShadow);
+      var pill = r >= Math.min(w, h) / 2 - 0.5;
+      if (!w || !h || !r || pill) { if (skin) skin.remove(); return; }
+      var n = typeof opts.exponent === 'function' ? opts.exponent() : (opts.exponent || 4);
+      var R = r * (typeof opts.boost === 'function' ? opts.boost() : 1);
+      var dy = lip ? lip.dy : 0;
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + (h + dy) + '" viewBox="0 0 ' + w + ' ' + (h + dy) + '">'
+        + (lip ? '<path d="' + superPath(0, dy, w, h, R, n) + '" fill="' + lip.color + '"/>' : '')
+        + '<path d="' + superPath(bw / 2, bw / 2, w - bw, h - bw, Math.max(0, R - bw / 2), n) + '" fill="' + bg + '"' + (bw ? ' stroke="' + bc + '" stroke-width="' + bw + '"' : '') + '/></svg>';
+      if (cs.position === 'static') el.style.position = 'relative';
+      if (!skin) { skin = document.createElement('span'); skin.className = 'dl-sq-skin'; skin.setAttribute('aria-hidden', 'true'); el.insertBefore(skin, el.firstChild); }
+      skin.style.left = (-bw) + 'px'; skin.style.top = (-bw) + 'px'; skin.style.width = w + 'px'; skin.style.height = (h + dy) + 'px';
+      skin.style.backgroundImage = 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")';
+      el.classList.add('dl-sq-on');
+    }
+    function scan() {
+      (root || document).querySelectorAll(opts.selector).forEach(function (el) {
+        if (els.indexOf(el) >= 0) return;
+        els.push(el);
+        if (window.ResizeObserver) new ResizeObserver(function () { draw(el); }).observe(el);
+        // Redraw when the element's own classes change (selected, correct, wrong), ignoring our dl-sq-on marker.
+        var real = function () { return el.className.replace(/\bdl-sq-on\b/g, '').replace(/\s+/g, ' ').trim(); };
+        var last = real();
+        new MutationObserver(function () { var now = real(); if (now !== last) { last = now; requestAnimationFrame(function () { draw(el); }); } })
+          .observe(el, { attributes: true, attributeFilter: ['class'] });
+        el.addEventListener('mouseenter', function () { requestAnimationFrame(function () { draw(el); }); });
+        el.addEventListener('mouseleave', function () { requestAnimationFrame(function () { draw(el); }); });
+        draw(el);
+      });
+    }
+    new MutationObserver(function () { requestAnimationFrame(function () { els.forEach(draw); }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+    scan();
+    api.redraw = function () { scan(); els.forEach(draw); };
+    return api;
+  }
+  window.DLSquircle = { init: init, superPath: superPath };
+})();
+
+</script>
 <template id="dl-content"><div class="lesson" data-title="Learning after every step">
 
 <section class="step" data-title="Recap: learning from runs">
@@ -532,6 +620,7 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
     beats[cur].appendChild(end); end.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   });
   activate(0);
+  window.DLSquircle.init(document, { selector: '.choice-tile, .choice-key, .beat-feedback, .dl-fb-icon, .dl-calc-box, .dl-box, .dl-box-icon, .kubo-speech-bubble, .dl-pop, .dl-rail', exponent: 4, boost: 1.4, force: /[?&]fallback=1/.test(location.search) });
 })();
 </script>
 </body>
