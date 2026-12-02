@@ -77,23 +77,34 @@ h1 { font-size: 24px; margin: 0 0 6px; } .sub { color: var(--ink-3); margin: 0 0
 .cell { min-width: 0; }
 .cell .choice-list { margin: 0; } .cell .dl-box, .cell .dl-calc-box, .cell .beat-feedback { margin: 0; }
 .mag { width: 260px; height: 160px; background: var(--accent-tint); border: 3px solid var(--accent); }
-/* Left: the round corners used until now. */
-.round *, .round { corner-shape: round; }
-.round .mag { border-radius: 44px; }
-/* Right: squircles, radii about 40% larger (as in the lesson frame). */
-.sq *, .sq { corner-shape: squircle; }
-.sq .choice-tile { border-radius: 20px; } .sq .choice-key { border-radius: 11px; }
-.sq .beat-feedback { border-radius: 26px; } .sq .dl-fb-icon { border-radius: 16px; }
-.sq .dl-calc-box { border-radius: 20px; } .sq .dl-box { border-radius: 28px; } .sq .dl-box-icon { border-radius: 18px; }
-.sq .kubo-speech-bubble { border-radius: 22px; } .sq .mag { border-radius: 62px; }
+/* Radii: base x --size; the squircle side also x --boost. Strength: superellipse(--k), 1 = round, 2 = squircle. */
+.grid { --size: 1; --boost: 1.4; --k: 2; }
+.round *, .round { corner-shape: round; --f: var(--size); }
+.sq *, .sq { corner-shape: superellipse(var(--k)); --f: calc(var(--size) * var(--boost)); }
+.cell .choice-tile { border-radius: calc(14px * var(--f)); } .cell .choice-key { border-radius: calc(8px * var(--f)); }
+.cell .beat-feedback { border-radius: calc(18px * var(--f)); } .cell .dl-fb-icon { border-radius: calc(12px * var(--f)); }
+.cell .dl-calc-box { border-radius: calc(14px * var(--f)); } .cell .dl-box { border-radius: calc(20px * var(--f)); } .cell .dl-box-icon { border-radius: calc(14px * var(--f)); }
+.cell .kubo-speech-bubble { border-radius: calc(16px * var(--f)); } .cell .mag { border-radius: calc(44px * var(--f)); }
+.controls { position: sticky; top: 0; z-index: 10; background: var(--bg); display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: center; padding: 14px 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.controls label { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; color: var(--ink-2); }
+.controls input[type=range] { width: 200px; accent-color: var(--accent); }
+.controls output { min-width: 64px; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 700; }
+.controls .hint { color: var(--ink-3); font-size: 13px; font-weight: 500; }
+.controls button { font: inherit; font-weight: 600; font-size: 14px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
 .note { color: var(--ink-3); font-size: 14px; margin-top: 28px; }
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>Round vs squircle</h1>
-<p class="sub">Left: round corners as before. Right: squircle corners as now in the lesson frame. Everything else is identical.</p>
-<div class="grid">
+<p class="sub">Left: round corners. Right: squircle corners. Use the sliders to compare corner sizes and squircle strength; everything else is identical.</p>
+<div class="controls" id="controls">
+  <label>Corner size <input type="range" id="size" min="0.5" max="2.5" step="0.05" value="1"><output id="size-out">100%</output></label>
+  <label>Squircle strength <input type="range" id="k" min="1" max="4" step="0.1" value="2"><output id="k-out">2.0</output><span class="hint">1 = round, 2 = squircle, higher = squarer</span></label>
+  <label><input type="checkbox" id="boost" checked> Squircle radius +40%</label>
+  <button type="button" id="reset">Reset</button>
+</div>
+<div class="grid" id="grid">
 <div></div><div class="head">Round</div><div class="head">Squircle</div>
 <div class="label">Choice tile</div><div class="cell round"><div class="choice-list"><button class="choice-tile" type="button"><span class="choice-key">A</span><span>The reward from the first step only</span></button></div></div><div class="cell sq"><div class="choice-list"><button class="choice-tile" type="button"><span class="choice-key">A</span><span>The reward from the first step only</span></button></div></div>
 <div class="label">Choice tile, correct</div><div class="cell round"><div class="choice-list"><button class="choice-tile correct" type="button"><span class="choice-key">B</span><span>The return: all rewards until the charger</span><span class="choice-mark ok">&#10003;</span></button></div></div><div class="cell sq"><div class="choice-list"><button class="choice-tile correct" type="button"><span class="choice-key">B</span><span>The return: all rewards until the charger</span><span class="choice-mark ok">&#10003;</span></button></div></div>
@@ -109,23 +120,34 @@ h1 { font-size: 24px; margin: 0 0 6px; } .sub { color: var(--ink-3); margin: 0 0
 </div>
 <script>
 (function () {
-  function squircleRects(root) {
-    root.querySelectorAll('.sq svg rect').forEach(function (r) {
-      var rx = parseFloat(r.getAttribute('rx') || r.getAttribute('ry') || '0'); if (!(rx > 0)) return;
-      var x = parseFloat(r.getAttribute('x') || '0'), y = parseFloat(r.getAttribute('y') || '0'), w = parseFloat(r.getAttribute('width')), h = parseFloat(r.getAttribute('height'));
-      if (!(w > 0 && h > 0) || rx >= Math.min(w, h) / 2 - 0.5) return;
-      var R = Math.min(rx * 1.4, w / 2, h / 2), n = 4, N = 12, pts = [];
-      var centres = [[x + w - R, y + R, -Math.PI / 2], [x + w - R, y + h - R, 0], [x + R, y + h - R, Math.PI / 2], [x + R, y + R, Math.PI]];
-      centres.forEach(function (c) { for (var i = 0; i <= N; i++) { var t = c[2] + (i / N) * Math.PI / 2, ct = Math.cos(t), st = Math.sin(t);
+  var grid = document.getElementById('grid'), size = document.getElementById('size'), k = document.getElementById('k'), boost = document.getElementById('boost');
+  var rects = Array.prototype.slice.call(document.querySelectorAll('.cell svg rect')).map(function (r) {
+    return { el: r, side: r.closest('.sq') ? 'sq' : 'round', x: +r.getAttribute('x'), y: +r.getAttribute('y'), w: +r.getAttribute('width'), h: +r.getAttribute('height'), rx: +r.getAttribute('rx') };
+  });
+  rects.forEach(function (o) { if (o.side !== 'sq') return; var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    Array.prototype.slice.call(o.el.attributes).forEach(function (a) { if (['x', 'y', 'width', 'height', 'rx', 'ry'].indexOf(a.name) < 0) path.setAttribute(a.name, a.value); });
+    o.el.parentNode.replaceChild(path, o.el); o.el = path; });
+  function superPath(o, R, n) {
+    var N = 16, pts = [], x = o.x, y = o.y, w = o.w, h = o.h;
+    [[x + w - R, y + R, -Math.PI / 2], [x + w - R, y + h - R, 0], [x + R, y + h - R, Math.PI / 2], [x + R, y + R, Math.PI]].forEach(function (c) {
+      for (var i = 0; i <= N; i++) { var t = c[2] + (i / N) * Math.PI / 2, ct = Math.cos(t), st = Math.sin(t);
         pts.push((c[0] + R * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n)).toFixed(2) + ' ' + (c[1] + R * Math.sign(st) * Math.pow(Math.abs(st), 2 / n)).toFixed(2)); } });
-      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      Array.prototype.slice.call(r.attributes).forEach(function (a) { if (['x', 'y', 'width', 'height', 'rx', 'ry'].indexOf(a.name) < 0) path.setAttribute(a.name, a.value); });
-      path.setAttribute('d', 'M' + pts.join(' L') + ' Z');
-      r.parentNode.replaceChild(path, r);
+    return 'M' + pts.join(' L') + ' Z';
+  }
+  function apply() {
+    var sz = +size.value, kv = +k.value, b = boost.checked ? 1.4 : 1;
+    grid.style.setProperty('--size', sz); grid.style.setProperty('--k', kv); grid.style.setProperty('--boost', b);
+    document.getElementById('size-out').textContent = Math.round(sz * 100) + '%';
+    document.getElementById('k-out').textContent = kv.toFixed(1) + (Math.abs(kv - 1) < .05 ? ' (round)' : Math.abs(kv - 2) < .05 ? ' (squircle)' : '');
+    rects.forEach(function (o) {
+      if (o.side === 'round') { o.el.setAttribute('rx', Math.min(o.rx * sz, o.w / 2, o.h / 2)); return; }
+      var R = Math.min(o.rx * sz * b, o.w / 2, o.h / 2);
+      o.el.setAttribute('d', superPath(o, R, Math.pow(2, kv)));   // CSS superellipse(K) has exponent 2^K
     });
   }
-
-  if (window.CSS && CSS.supports && CSS.supports('corner-shape', 'squircle')) { document.querySelectorAll('.sq').forEach(function (c) { c.querySelectorAll('svg rect').forEach(function () {}); }); squircleRects(document); }
+  [size, k, boost].forEach(function (el) { el.addEventListener('input', apply); });
+  document.getElementById('reset').addEventListener('click', function () { size.value = 1; k.value = 2; boost.checked = true; apply(); });
+  apply();
 })();
 </script>
 </body>
