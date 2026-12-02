@@ -17,8 +17,11 @@
 .dl-key { border-left: 4px solid var(--accent); background: var(--accent-tint); border-radius: 0 14px 14px 0; padding: .65rem .9rem; font-weight: 650; }
 /* Thread starts at the top: the app centres it, which makes content jump when feedback appears. */
 body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
-#app-root { scroll-snap-type: y mandatory; }
-.lesson-thread > .lesson-beat { min-height: calc(var(--root-h, 70vh) - 40px); scroll-snap-align: start; box-sizing: border-box; }
+/* No CSS snap: wheel and slow scrolling stay free. A fast swipe moves one step (script below). */
+.lesson-thread > .lesson-beat { min-height: calc(var(--root-h, 70vh) - 40px); box-sizing: border-box;
+  display: flex; flex-direction: column; justify-content: safe center; padding-bottom: 9vh; }
+/* Each step sits in the middle of its view, a little above centre. No accent bar beside the new step. */
+#active-beat > .prose::before, body.mode-mission #active-beat::before { content: none !important; display: none !important; }
 .dl-calc-box { display: table; margin: .5rem auto .9rem; background: var(--stage, var(--surface)); border: 1px solid var(--line); border-radius: 14px; padding: .65rem 1.2rem; box-shadow: 0 3px 0 var(--line); }
 .dl-calc { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); line-height: 1.9; white-space: pre; }
 .dl-box { display: grid; grid-template-columns: 44px 1fr; gap: .15rem .9rem; align-items: start; border: 2px solid var(--box-edge, var(--accent)); background: var(--surface); border-radius: 20px; padding: .9rem 1.1rem 1rem; margin: .7rem 0 1.1rem; box-shadow: 0 5px 0 var(--box-lip, var(--accent-lip, var(--accent))); }
@@ -53,7 +56,7 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
 .dl-formula .lesson-equation { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
 .lesson-equation .legend { text-align: left; font-size: .95rem; margin: .7rem 0 0; padding-left: 1.2rem; }
 .lesson-equation .legend .katex { font-size: 1em; }
-.sym-v { color: var(--accent); } .sym-r { color: var(--go); } .sym-g { color: var(--ink-2); } .sym-a { color: var(--danger); } .sym-s, .sym-sp { color: var(--warn, var(--ink-2)); }
+.sym-adv { color: #a78bfa; } .sym-v { color: var(--accent); } .sym-r { color: var(--go); } .sym-g { color: var(--ink-2); } .sym-a { color: var(--danger); } .sym-s, .sym-sp { color: var(--warn, var(--ink-2)); }
 .dl-quiz .beat-feedback { display: grid; grid-template-columns: 36px 1fr; gap: .1rem .8rem; align-items: start; border-radius: 18px; border: 2px solid var(--fb-edge); background: var(--fb-tint); padding: .75rem 1rem .85rem; margin-top: .8rem; box-shadow: 0 4px 0 var(--fb-lip); }
 .dl-quiz .beat-feedback[hidden] { display: none; }
 .dl-quiz .beat-feedback.ok { --fb-edge: var(--go); --fb-tint: var(--go-tint); --fb-lip: var(--go-lip, var(--go)); }
@@ -65,10 +68,9 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
 .dl-done { text-align: center; padding: 1.2rem 0 .4rem; }
 .dl-done h2 { margin: .4rem 0; }
 /* Squircle corners: continuous curvature instead of circular arcs. Browsers without corner-shape keep round corners.
-   Squircles read tighter than circles at the same radius, so the radii are about 40% larger. Pills stay round. */
+   Squircles read tighter than circles at the same radius, so the radii are about 40% larger. Pills are squircles too. */
 @supports (corner-shape: squircle) {
   *, *::before, *::after { corner-shape: squircle; }
-  .progress-track, .progress-fill, .btn-tactile, .dl-partnext, .icon-ghost, .page-dot { corner-shape: round; }
   body.mode-mission .choice-tile { border-radius: 20px; }
   body.mode-mission .choice-key { border-radius: 11px; }
   body.mode-mission .dl-quiz .beat-feedback { border-radius: 26px; }
@@ -81,6 +83,11 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
   body.mode-mission .dl-rail { border-radius: 22px; }
   body.mode-mission .dl-sound { border-radius: 14px; }
 }
+.kubo-speech-bubble .dl-ch { opacity: 0; transition: opacity 140ms ease-out; }
+.kubo-speech-bubble .dl-ch.on { opacity: 1; }
+.kubo-wrap .kubo-mouth-talk, .kubo-wrap .kubo-mouth-smile { transition: opacity 160ms ease-out; }
+.kubo-wrap.dl-talk .kubo-mouth-talk { display: block !important; animation: none !important; transform-origin: 32px 39px; opacity: 1; }
+.kubo-wrap.dl-talk .kubo-mouth-smile { display: block !important; opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .dl-pic [data-part] { transition: none; } }
 </style>
 </head>
@@ -149,8 +156,8 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
       var w = el.offsetWidth, h = el.offsetHeight, r = parseFloat(cs.borderTopLeftRadius) || 0;
       if (/%/.test(cs.borderTopLeftRadius)) r = Math.min(w, h) * parseFloat(cs.borderTopLeftRadius) / 100;
       var bw = parseFloat(cs.borderTopWidth) || 0, bc = cs.borderTopColor, bg = cs.backgroundColor, lip = lipOf(cs.boxShadow);
-      var pill = r >= Math.min(w, h) / 2 - 0.5;
-      if (!w || !h || !r || pill) { if (skin) skin.remove(); return; }
+      var circle = r >= Math.min(w, h) / 2 - 0.5 && Math.abs(w - h) < 2; // pills are squircles too (2 Dec); circles stay round
+      if (!w || !h || !r || circle) { if (skin) skin.remove(); return; }
       var n = typeof opts.exponent === 'function' ? opts.exponent() : (opts.exponent || 4);
       var R = r * (typeof opts.boost === 'function' ? opts.boost() : 1);
       var dy = lip ? lip.dy : 0;
@@ -179,6 +186,16 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
       });
     }
     new MutationObserver(function () { requestAnimationFrame(function () { els.forEach(draw); }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+    // A parent's class change recolours boxes inside it (the A/B/C key when its tile turns red or green).
+    new MutationObserver(function (recs) {
+      var hit = [];
+      recs.forEach(function (r) {
+        var strip = function (v) { return (v || '').replace(/\bdl-sq-on\b/g, '').replace(/\s+/g, ' ').trim(); };
+        if (strip(r.oldValue) === strip(r.target.getAttribute('class'))) return;
+        els.forEach(function (el) { if (el !== r.target && r.target.contains(el) && hit.indexOf(el) < 0) hit.push(el); });
+      });
+      if (hit.length) requestAnimationFrame(function () { hit.forEach(draw); });
+    }).observe(root === document ? document.documentElement : root, { attributes: true, attributeFilter: ['class'], attributeOldValue: true, subtree: true });
     scan();
     api.redraw = function () { scan(); els.forEach(draw); };
     return api;
@@ -570,14 +587,15 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
     var fb = q.querySelector('.beat-feedback'), give = q.querySelector('.dl-hint-link'), why = q.querySelector('template.dl-why').innerHTML;
     function mark(tile, ok) { var m = document.createElement('span'); m.className = 'choice-mark ' + (ok ? 'ok' : 'miss'); m.innerHTML = ok ? '&#10003;' : '&#10005;'; tile.appendChild(m); }
     function solve() {
-      q.querySelectorAll('.choice-tile').forEach(function (t) { t.classList.remove('wrong', 'selected'); var old = t.querySelector('.choice-mark'); if (old) old.remove(); t.disabled = true; if (t.dataset.ok) { t.classList.add('correct'); mark(t, true); } });
+      // Wrong picks keep their red and their cross; only the right answer turns green.
+      q.querySelectorAll('.choice-tile').forEach(function (t) { t.classList.remove('selected'); t.disabled = true; if (t.dataset.ok) { t.classList.add('correct'); mark(t, true); } });
       fb.className = 'beat-feedback ok'; fb.innerHTML = '<span class="dl-fb-icon" aria-hidden="true">&#10003;</span><strong>Correct</strong><div>' + why + '</div>'; fb.hidden = false; give.hidden = true; q.dataset.solved = '1'; update(); play('correct'); reveal(fb);
     }
     q.querySelectorAll('.choice-tile').forEach(function (t) {
       t.addEventListener('click', function () {
         if (q.dataset.solved) return;
         if (t.dataset.ok) { solve(); return; }
-        q.querySelectorAll('.choice-tile').forEach(function (x) { x.classList.remove('wrong'); var old = x.querySelector('.choice-mark'); if (old) old.remove(); });
+        if (t.classList.contains('wrong')) return;
         t.classList.add('wrong'); mark(t, false); t.classList.add('nudge-shake'); setTimeout(function () { t.classList.remove('nudge-shake'); }, 420);
         fb.className = 'beat-feedback err'; fb.innerHTML = '<span class="dl-fb-icon" aria-hidden="true">&#10005;</span><strong>Not quite</strong><div>' + (t.dataset.hint || 'Look at the picture again.') + '</div>'; fb.hidden = false; give.hidden = false; play('wrong'); reveal(give);
       });
@@ -599,12 +617,34 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
     next.textContent = done ? 'Lesson complete' : (last && !pendingPart(b)) ? 'Finish lesson' : 'Continue';
     viewing = cur; markRail();
   }
+  // Kubo talks: the bubble keeps its final layout from the start (no reflow), letters fade in one by one, and the
+  // mouth follows the letters (open on vowels, nearly shut on consonants, closed at spaces and pauses at punctuation).
   function talk(beat) {
     beat.querySelectorAll('.kubo-speech-row:not(.quiz-prompt-row)').forEach(function (row) {
       var bub = row.querySelector('.kubo-speech-bubble'), wrap = row.querySelector('.kubo-wrap'); if (!bub || bub.dataset.typed) return; bub.dataset.typed = '1';
       if (reduce) return;
-      var full = bub.innerHTML, text = bub.textContent, words = text.split(/(\s+)/), n = 0; bub.style.minHeight = bub.offsetHeight + 'px'; bub.textContent = ''; wrap.classList.add('speaking');
-      var timer = setInterval(function () { n++; bub.textContent = words.slice(0, n).join(''); if (n >= words.length) { clearInterval(timer); bub.innerHTML = full; bub.style.minHeight = ''; wrap.classList.remove('speaking'); } }, 70);
+      var chars = [], walker = document.createTreeWalker(bub, NodeFilter.SHOW_TEXT), nodes = [], t;
+      while ((t = walker.nextNode())) nodes.push(t);
+      nodes.forEach(function (node) {
+        var frag = document.createDocumentFragment();
+        Array.prototype.forEach.call(node.nodeValue, function (ch) { var sp = document.createElement('span'); sp.className = 'dl-ch'; sp.textContent = ch; frag.appendChild(sp); chars.push(sp); });
+        node.parentNode.replaceChild(frag, node);
+      });
+      var mouth = wrap && wrap.querySelector('.kubo-mouth-talk');
+      if (wrap) wrap.classList.add('dl-talk');
+      var i = 0, open = 0, target = 0, next = performance.now() + 250;
+      function frame(now) {
+        while (i < chars.length && now >= next) {
+          var ch = chars[i].textContent; chars[i].classList.add('on'); i++;
+          target = /[aeiouäöüy]/i.test(ch) ? 1 : /[a-z0-9]/i.test(ch) ? 0.45 : 0;
+          next += /[.!?]/.test(ch) ? 260 : /[,;:]/.test(ch) ? 140 : 28;
+        }
+        open += (target - open) * 0.35;                 // ease, so the mouth glides instead of snapping
+        if (mouth) mouth.style.transform = 'scaleY(' + (0.15 + 0.85 * open).toFixed(3) + ')';
+        if (i < chars.length || open > 0.02) { if (i >= chars.length) target = 0; requestAnimationFrame(frame); }
+        else if (wrap) wrap.classList.remove('dl-talk');
+      }
+      requestAnimationFrame(frame);
     });
   }
   function activate(i) {
@@ -619,6 +659,28 @@ body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
     var end = document.createElement('div'); end.className = 'dl-done'; end.innerHTML = kubo('happy', 64) + '<h2>Lesson complete</h2><p class="muted">In the app, the next lesson would start right here, without an interruption.</p>';
     beats[cur].appendChild(end); end.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'end' });
   });
+  // A fast swipe (trackpad fling or touch flick) moves to the next or previous reached step; wheel notches and
+  // slow scrolling scroll freely.
+  function stepFrom(dir) {
+    var top = root.scrollTop, reached = beats.filter(function (b) { return !b.hidden; });
+    var tops = reached.map(function (b) { return b.offsetTop - root.offsetTop; });
+    var target = dir > 0 ? tops.filter(function (t) { return t > top + 8; })[0] : tops.filter(function (t) { return t < top - 8; }).pop();
+    if (target !== undefined) root.scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  var acc = 0, last = 0, flung = false, idle = 0;
+  root.addEventListener('wheel', function (e) {
+    var now = performance.now();
+    if (now - last > 180) acc = 0;
+    last = now; clearTimeout(idle); idle = setTimeout(function () { flung = false; acc = 0; }, 240);
+    if (flung) { e.preventDefault(); return; }                   // swallow the rest of the fling
+    var notch = e.wheelDeltaY && Math.abs(e.wheelDeltaY) % 120 === 0; // a mouse wheel click, not a trackpad
+    if (notch || e.deltaMode !== 0) return;
+    acc += e.deltaY;
+    if (Math.abs(acc) > 240) { flung = true; e.preventDefault(); stepFrom(acc > 0 ? 1 : -1); }
+  }, { passive: false });
+  var ty = 0, tt = 0;
+  root.addEventListener('touchstart', function (e) { ty = e.touches[0].clientY; tt = performance.now(); }, { passive: true });
+  root.addEventListener('touchend', function (e) { var dy = ty - e.changedTouches[0].clientY, dt = performance.now() - tt; if (Math.abs(dy) > 60 && dt < 300) stepFrom(dy > 0 ? 1 : -1); }, { passive: true });
   activate(0);
   window.DLSquircle.init(document, { selector: '.choice-tile, .choice-key, .beat-feedback, .dl-fb-icon, .dl-calc-box, .dl-box, .dl-box-icon, .kubo-speech-bubble, .dl-pop, .dl-rail', exponent: 4, boost: 1.4, force: /[?&]fallback=1/.test(location.search) });
 })();
