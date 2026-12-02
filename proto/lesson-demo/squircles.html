@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-theme-pref="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round vs squircle</title>
+<script src="/course-studio/theme-init.js"></script>
+<link rel="stylesheet" href="/course-studio/style.css">
+<style>
+
+/* Research additions, in the app's own tokens. Lesson SVGs use the older names, mapped here. */
+:root { --fg: var(--ink); --muted: var(--ink-3); --panel: var(--surface); --good: var(--go); --bad: var(--danger); }
+.dl-term, .dl-ref { color: var(--ink); font-weight: 650; border-bottom: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); background: none; padding: 0 .05em; }
+.dl-ref { border-bottom-style: dotted; cursor: help; position: relative; }
+.dl-ref-old-unused { content: attr(data-tldr); position: absolute; left: 0; top: calc(100% + 6px); z-index: 20; width: max-content; max-width: 280px; white-space: normal; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong, var(--line)); border-radius: 12px; padding: .5rem .7rem; font-size: .88rem; font-weight: 500; line-height: 1.4; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.dl-ref:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.dl-key { border-left: 4px solid var(--accent); background: var(--accent-tint); border-radius: 0 14px 14px 0; padding: .65rem .9rem; font-weight: 650; }
+/* Thread starts at the top: the app centres it, which makes content jump when feedback appears. */
+body.mode-mission .lesson-stage.lesson-thread { justify-content: flex-start; }
+#app-root { scroll-snap-type: y mandatory; }
+.lesson-thread > .lesson-beat { min-height: calc(var(--root-h, 70vh) - 40px); scroll-snap-align: start; box-sizing: border-box; }
+.dl-calc-box { display: table; margin: .5rem auto .9rem; background: var(--stage, var(--surface)); border: 1px solid var(--line); border-radius: 14px; padding: .65rem 1.2rem; box-shadow: 0 3px 0 var(--line); }
+.dl-calc { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); line-height: 1.9; white-space: pre; }
+.dl-box { display: grid; grid-template-columns: 44px 1fr; gap: .15rem .9rem; align-items: start; border: 2px solid var(--box-edge, var(--accent)); background: var(--surface); border-radius: 20px; padding: .9rem 1.1rem 1rem; margin: .7rem 0 1.1rem; box-shadow: 0 5px 0 var(--box-lip, var(--accent-lip, var(--accent))); }
+.dl-box-icon { grid-row: span 2; width: 44px; height: 44px; border-radius: 14px; background: var(--box-edge, var(--accent)); color: var(--box-on, var(--on-accent, #000)); display: grid; place-items: center; box-shadow: 0 3px 0 var(--box-lip, var(--accent-lip, var(--accent))); }
+.dl-box-icon svg { width: 24px; height: 24px; }
+.dl-def { }
+.dl-def-term { font-size: 1.15rem; font-weight: 800; color: var(--ink); line-height: 1.25; }
+.dl-def-body { color: var(--ink-2); line-height: 1.5; }
+.dl-pop { position: fixed; z-index: 50; max-width: 300px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong, var(--line)); border-radius: 14px; padding: .6rem .8rem .65rem; box-shadow: 0 4px 0 var(--line-strong, var(--line)), 0 12px 28px rgba(0,0,0,.28); pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; }
+.dl-pop.on { opacity: 1; transform: none; }
+.dl-pop b { display: block; font-size: .95rem; margin-bottom: .15rem; }
+.dl-pop span { display: block; font-size: .9rem; color: var(--ink-2); line-height: 1.45; }
+.dl-pop::before { content: ""; position: absolute; top: -7px; left: var(--arrow-x, 18px); width: 12px; height: 12px; background: var(--surface); border-left: 1px solid var(--line-strong, var(--line)); border-top: 1px solid var(--line-strong, var(--line)); transform: rotate(45deg); }
+.dl-rail { position: fixed; right: 40px; top: 50%; transform: translateY(-50%); z-index: 30; display: flex; flex-direction: column; gap: 0; align-items: flex-end; padding: 10px 6px 10px 26px; border-radius: 16px; transition: background .2s ease; }
+.dl-rail:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.dl-rail button { position: relative; width: 52px; height: 14px; border: 0; padding: 0; background: none; cursor: pointer; }
+.dl-rail button[hidden] { display: none; }
+.dl-rail button::after { content: ""; position: absolute; right: 0; top: 50%; height: 3px; width: var(--w, 18px); transform: translateY(-50%); border-radius: 2px; background: var(--ink-3); opacity: .6; transition: width .16s ease, opacity .16s ease, height .16s ease; }
+.dl-rail button.on::after { --w: 30px; background: var(--ink); opacity: 1; }
+.dl-rail button:hover::after, .dl-rail button:focus-visible::after { opacity: 1; height: 4px; }
+.dl-rail button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.dl-partbar { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: .3rem; }
+.dl-partbar .count { font-size: .85rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.dl-partnext { font: inherit; font-weight: 700; font-size: .9rem; padding: .35rem .9rem; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; box-shadow: 0 3px 0 var(--accent-lip, var(--accent)); }
+.dl-partnext:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-lip, var(--accent)); }
+.dl-partnext[disabled] { opacity: .45; cursor: default; box-shadow: none; }
+.dl-pic { margin: .6rem 0 .9rem; text-align: center; }
+.dl-pic svg { width: 100%; max-width: 560px; height: auto; }
+.dl-pic [data-part].dl-hidden { opacity: 0; }
+.dl-pic [data-part] { transition: opacity .35s ease; }
+.dl-formula .dl-box-body { min-width: 0; }
+.dl-formula .lesson-equation { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; text-align: center; }
+.lesson-equation .legend { text-align: left; font-size: .95rem; margin: .7rem 0 0; padding-left: 1.2rem; }
+.lesson-equation .legend .katex { font-size: 1em; }
+.sym-v { color: var(--accent); } .sym-r { color: var(--go); } .sym-g { color: var(--ink-2); } .sym-a { color: var(--danger); } .sym-s, .sym-sp { color: var(--warn, var(--ink-2)); }
+.dl-quiz .beat-feedback { display: grid; grid-template-columns: 36px 1fr; gap: .1rem .8rem; align-items: start; border-radius: 18px; border: 2px solid var(--fb-edge); background: var(--fb-tint); padding: .75rem 1rem .85rem; margin-top: .8rem; box-shadow: 0 4px 0 var(--fb-lip); }
+.dl-quiz .beat-feedback[hidden] { display: none; }
+.dl-quiz .beat-feedback.ok { --fb-edge: var(--go); --fb-tint: var(--go-tint); --fb-lip: var(--go-lip, var(--go)); }
+.dl-quiz .beat-feedback.err { --fb-edge: var(--danger); --fb-tint: var(--danger-tint); --fb-lip: color-mix(in srgb, var(--danger) 70%, #000); }
+.dl-fb-icon { grid-row: span 2; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--fb-edge); color: #000; font-weight: 900; box-shadow: 0 3px 0 var(--fb-lip); }
+.dl-sound { font: inherit; background: none; border: 0; color: var(--ink-3); cursor: pointer; padding: .3rem; border-radius: 10px; display: grid; place-items: center; }
+.dl-sound:hover { color: var(--ink); } .dl-sound svg { width: 22px; height: 22px; }
+.dl-hint-link { background: none; border: 0; color: var(--ink-3); text-decoration: underline; cursor: pointer; font: inherit; font-size: .9rem; padding: .3rem 0; }
+.dl-done { text-align: center; padding: 1.2rem 0 .4rem; }
+.dl-done h2 { margin: .4rem 0; }
+/* Squircle corners: continuous curvature instead of circular arcs. Browsers without corner-shape keep round corners.
+   Squircles read tighter than circles at the same radius, so the radii are about 40% larger. Pills stay round. */
+@media (prefers-reduced-motion: reduce) { .dl-pic [data-part] { transition: none; } }
+
+body { background: var(--bg); color: var(--ink); margin: 0; overflow: auto !important; height: auto !important; display: block !important; }
+body > .wrap { display: block !important; } body > script { display: none !important; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+h1 { font-size: 24px; margin: 0 0 6px; } .sub { color: var(--ink-3); margin: 0 0 28px; }
+.grid { display: grid; grid-template-columns: 190px 1fr 1fr; gap: 22px 28px; align-items: center; }
+.head { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; color: var(--ink-3); }
+.label { color: var(--ink-2); font-weight: 600; font-size: 15px; }
+.cell { min-width: 0; }
+.cell .choice-list { margin: 0; } .cell .dl-box, .cell .dl-calc-box, .cell .beat-feedback { margin: 0; }
+.mag { width: 260px; height: 160px; background: var(--accent-tint); border: 3px solid var(--accent); }
+/* Left: the round corners used until now. */
+.round *, .round { corner-shape: round; }
+.round .mag { border-radius: 44px; }
+/* Right: squircles, radii about 40% larger (as in the lesson frame). */
+.sq *, .sq { corner-shape: squircle; }
+.sq .choice-tile { border-radius: 20px; } .sq .choice-key { border-radius: 11px; }
+.sq .beat-feedback { border-radius: 26px; } .sq .dl-fb-icon { border-radius: 16px; }
+.sq .dl-calc-box { border-radius: 20px; } .sq .dl-box { border-radius: 28px; } .sq .dl-box-icon { border-radius: 18px; }
+.sq .kubo-speech-bubble { border-radius: 22px; } .sq .mag { border-radius: 62px; }
+.note { color: var(--ink-3); font-size: 14px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Round vs squircle</h1>
+<p class="sub">Left: round corners as before. Right: squircle corners as now in the lesson frame. Everything else is identical.</p>
+<div class="grid">
+<div></div><div class="head">Round</div><div class="head">Squircle</div>
+<div class="label">Choice tile</div><div class="cell round"><div class="choice-list"><button class="choice-tile" type="button"><span class="choice-key">A</span><span>The reward from the first step only</span></button></div></div><div class="cell sq"><div class="choice-list"><button class="choice-tile" type="button"><span class="choice-key">A</span><span>The reward from the first step only</span></button></div></div>
+<div class="label">Choice tile, correct</div><div class="cell round"><div class="choice-list"><button class="choice-tile correct" type="button"><span class="choice-key">B</span><span>The return: all rewards until the charger</span><span class="choice-mark ok">&#10003;</span></button></div></div><div class="cell sq"><div class="choice-list"><button class="choice-tile correct" type="button"><span class="choice-key">B</span><span>The return: all rewards until the charger</span><span class="choice-mark ok">&#10003;</span></button></div></div>
+<div class="label">Feedback box</div><div class="cell round"><div class="dl-quiz"><div class="beat-feedback err"><span class="dl-fb-icon" aria-hidden="true">&#10005;</span><strong>Not quite</strong><div>What does G add up?</div></div></div></div><div class="cell sq"><div class="dl-quiz"><div class="beat-feedback err"><span class="dl-fb-icon" aria-hidden="true">&#10005;</span><strong>Not quite</strong><div>What does G add up?</div></div></div></div>
+<div class="label">Definition box</div><div class="cell round"><div class="dl-box dl-def"><span class="dl-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg></span><span class="dl-def-term">TD error</span><span class="dl-def-body">The target minus the current estimate.</span></div></div><div class="cell sq"><div class="dl-box dl-def"><span class="dl-box-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 12h5"/></svg></span><span class="dl-def-term">TD error</span><span class="dl-def-body">The target minus the current estimate.</span></div></div>
+<div class="label">Calculation box</div><div class="cell round"><div class="dl-calc-box"><div class="dl-calc">target = 2 + 4 = 6</div><div class="dl-calc">TD error = 6 − 4 = +2</div></div></div><div class="cell sq"><div class="dl-calc-box"><div class="dl-calc">target = 2 + 4 = 6</div><div class="dl-calc">TD error = 6 − 4 = +2</div></div></div>
+<div class="label">Kubo's speech bubble</div><div class="cell round"><div class="kubo-speech-bubble" style="display:inline-block">You sent the robot out five times.</div></div><div class="cell sq"><div class="kubo-speech-bubble" style="display:inline-block">You sent the robot out five times.</div></div>
+<div class="label">Box inside a picture (SVG)</div><div class="cell round"><svg viewBox="0 0 260 90" width="260" height="90"><rect x="10" y="10" width="110" height="70" rx="14" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"/><text x="65" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Kitchen</text><rect x="140" y="10" width="110" height="70" rx="14" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2"/><text x="195" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Charger</text></svg></div><div class="cell sq"><svg viewBox="0 0 260 90" width="260" height="90"><rect x="10" y="10" width="110" height="70" rx="14" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2"/><text x="65" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Kitchen</text><rect x="140" y="10" width="110" height="70" rx="14" fill="var(--accent-tint)" stroke="var(--accent)" stroke-width="2"/><text x="195" y="51" text-anchor="middle" fill="var(--ink)" font-size="18">Charger</text></svg></div>
+<div class="label">Pill button (stays round in the frame)</div><div class="cell round"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div><div class="cell sq"><button class="btn-tactile pill go" type="button" style="min-width:180px">Continue</button></div>
+<div class="label">Magnified corner</div><div class="cell round"><div class="mag"></div></div><div class="cell sq"><div class="mag"></div></div>
+</div>
+<p class="note">The pill button is the same on both sides here, because the frame keeps pills round; a squircled capsule gets flatter ends. Without corner-shape support (older browsers), the right column looks like the left.</p>
+</div>
+<script>
+(function () {
+  function squircleRects(root) {
+    root.querySelectorAll('.sq svg rect').forEach(function (r) {
+      var rx = parseFloat(r.getAttribute('rx') || r.getAttribute('ry') || '0'); if (!(rx > 0)) return;
+      var x = parseFloat(r.getAttribute('x') || '0'), y = parseFloat(r.getAttribute('y') || '0'), w = parseFloat(r.getAttribute('width')), h = parseFloat(r.getAttribute('height'));
+      if (!(w > 0 && h > 0) || rx >= Math.min(w, h) / 2 - 0.5) return;
+      var R = Math.min(rx * 1.4, w / 2, h / 2), n = 4, N = 12, pts = [];
+      var centres = [[x + w - R, y + R, -Math.PI / 2], [x + w - R, y + h - R, 0], [x + R, y + h - R, Math.PI / 2], [x + R, y + R, Math.PI]];
+      centres.forEach(function (c) { for (var i = 0; i <= N; i++) { var t = c[2] + (i / N) * Math.PI / 2, ct = Math.cos(t), st = Math.sin(t);
+        pts.push((c[0] + R * Math.sign(ct) * Math.pow(Math.abs(ct), 2 / n)).toFixed(2) + ' ' + (c[1] + R * Math.sign(st) * Math.pow(Math.abs(st), 2 / n)).toFixed(2)); } });
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      Array.prototype.slice.call(r.attributes).forEach(function (a) { if (['x', 'y', 'width', 'height', 'rx', 'ry'].indexOf(a.name) < 0) path.setAttribute(a.name, a.value); });
+      path.setAttribute('d', 'M' + pts.join(' L') + ' Z');
+      r.parentNode.replaceChild(path, r);
+    });
+  }
+
+  if (window.CSS && CSS.supports && CSS.supports('corner-shape', 'squircle')) { document.querySelectorAll('.sq').forEach(function (c) { c.querySelectorAll('svg rect').forEach(function () {}); }); squircleRects(document); }
+})();
+</script>
+</body>
+</html>
